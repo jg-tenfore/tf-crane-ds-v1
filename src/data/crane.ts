@@ -199,14 +199,32 @@ export const teeSheet = (course: Course, price = 53, holes: 9 | 18 = 18): TeeTim
         reserved: [0, 3, 0, 0, 1, 0, 0, 0, 2, 0, 0, 3][i] || undefined,
     }));
 
+/** An activity reservation (simulator bay) in the iPhone app's Bookings. See src/data/activity-bookings.ts. */
+export interface BookingActivity {
+    /** "Simulator Bay". */
+    name: string;
+    /** "Bay 2". */
+    bay: string;
+    minutes: number;
+    /** Punches held by this reservation (0 when it was paid for). */
+    punches: number;
+    /** The punch card holding them. */
+    cardName?: string;
+    /** Amount paid by card instead of a punch. */
+    paid?: number;
+}
+
 export interface Booking {
     id: string;
     course: Course;
     date: Date;
     time: string;
     players: number;
+    /** Tee times only (activity reservations carry 18 and never show it). */
     holes: 9 | 18;
     status: "upcoming" | "past";
+    /** Set on activity reservations (simulator bays); tee times leave it out. */
+    activity?: BookingActivity;
 }
 
 export const BOOKINGS: Booking[] = [

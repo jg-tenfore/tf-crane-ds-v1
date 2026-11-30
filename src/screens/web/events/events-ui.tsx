@@ -399,9 +399,11 @@ export interface ConfirmDialogProps {
     hideTotal?: boolean;
     /** Cancellation note under the total. */
     policy?: string;
+    /** Replaces the total's value (e.g. "1 punch" when a punch card pays). */
+    totalValue?: ReactNode;
 }
 
-export const ConfirmDialog = ({ step, onStepChange, onConfirmed, title, subject, lines, total = 0, mode, confirmLabel, done, hideTotal, policy = "Free cancellation up to 48 hours before the start time." }: ConfirmDialogProps) => {
+export const ConfirmDialog = ({ step, onStepChange, onConfirmed, title, subject, lines, total = 0, mode, confirmLabel, done, hideTotal, policy = "Free cancellation up to 48 hours before the start time.", totalValue }: ConfirmDialogProps) => {
     const card = PAYMENT_CARDS[0];
     const [busy, setBusy] = useState(false);
     const confirm = () => {
@@ -466,7 +468,7 @@ export const ConfirmDialog = ({ step, onStepChange, onConfirmed, title, subject,
                         ))}
                     </div>
                     {!hideTotal && <div className="border-t border-secondary pt-3">
-                        <SummaryLine strong label={mode === "waitlist" ? "Due now" : "Total"} value={mode === "waitlist" ? currency(0) : money(total)} />
+                        <SummaryLine strong label={mode === "waitlist" ? "Due now" : "Total"} value={totalValue ?? (mode === "waitlist" ? currency(0) : money(total))} />
                     </div>}
                     {mode === "pay" && (
                         <div className="flex items-center justify-between gap-3 rounded-xl px-3.5 py-3 ring-1 ring-secondary ring-inset">

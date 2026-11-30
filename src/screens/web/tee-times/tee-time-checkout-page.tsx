@@ -35,6 +35,7 @@ import {
     type Transport,
 } from "./tee-times-data";
 import { useTeeTimeRounds } from "./tee-time-rounds-store";
+import { RoundPunchNote } from "./round-punch-note";
 import { Detail, FaqAccordion, HoldTimerCard, MenuRow, PlayerAvatar, Row, SelectorCell, YouTag, focusRing, useHoldTimer, webBtn } from "./tee-times-ui";
 
 export interface TeeTimeCheckoutPageProps {
@@ -161,6 +162,7 @@ export const TeeTimeCheckoutPage = ({ date: dateProp, teeTimeId, players: player
                     <span className="text-display-xs font-semibold text-brand-secondary tabular-nums">{currency(price.total)}</span>
                 </div>
                 <p className="mt-2 text-sm text-tertiary">Paid at the course when you check in. Final pricing, including taxes and fees, is calculated there.</p>
+                <RoundPunchNote variant="inline" className="mt-3" />
                 <p className="mt-3 flex items-center gap-2 text-sm text-secondary">
                     <span className="rounded bg-tertiary px-1.5 py-0.5 text-[11px] font-semibold">{PAYMENT_CARDS[0].brand.toUpperCase()}</span>
                     •••• {PAYMENT_CARDS[0].last4} <span className="text-tertiary">· held for no-show fees only</span>

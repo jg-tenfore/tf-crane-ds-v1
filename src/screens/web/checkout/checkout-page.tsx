@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { ArrowLeft, Building07, ChevronDown, ChevronUp, Clock, Edit03, Gift01, Lock01, MarkerPin01, Plus, ShoppingBag01, Truck01, User01, Wallet02 } from "@untitledui/icons";
+import { useEffect, useState, type ReactNode } from "react";
+import { ArrowLeft, Building07, Check, ChevronDown, ChevronUp, Clock, Edit03, Gift01, Lock01, MarkerPin01, Plus, ShoppingBag01, Ticket01, Truck01, User01, Wallet02 } from "@untitledui/icons";
 import { Button as AriaButton, Radio as AriaRadio, RadioGroup as AriaRadioGroup } from "react-aria-components";
 import { cx } from "@/utils/cx";
 import { Tag } from "@/components/base/badge";
@@ -21,7 +21,6 @@ import {
     computeTotals,
     giftOrdersIn,
     money,
-    PICKUP,
     REWARDS,
     SAVED_ADDRESSES,
     SAVED_PAYMENTS,
@@ -30,7 +29,8 @@ import {
     type Plan,
     type SavedPayment,
 } from "./checkout-data";
-import { BrandChip, ChoiceRow, focusRing, GiftOrderLines, GiftTotalsBlock, OrderLines, PanelSection, PromoField, RadioDot, TotalsBlock } from "./checkout-ui";
+import { BrandChip, ChoiceRow, focusRing, GiftOrderLines, GiftTotalsBlock, OrderLines, PanelSection, PromoField, PunchToggle, RadioDot, TotalsBlock } from "./checkout-ui";
+import { hasRangeItems, pickupFor, punchesLabel, useCheckoutPunches, type LinePunch } from "./punch-checkout";
 import { takeCarriedPromo } from "./checkout-session";
 import { placeOrder } from "./orders";
 import { PaymentDialog } from "./payment-dialog";
@@ -54,6 +54,8 @@ export interface CheckoutPageProps {
     summaryOpen?: boolean;
     /** Gift card orders: start with the Send to details (message, phone, from) open. */
     sendToOpen?: boolean;
+    /** Punch cards (Nov 30): start with the punch turned off, so the golfer pays for the item. */
+    punchOff?: boolean;
 }
 
 /* ---------- Payment (saved cards, shared by shop and gift card checkout) ---------- */
@@ -118,6 +120,7 @@ const Summary = ({
     setRewardApplied,
     unknownZip,
     pickupLabel,
+    punches,
 }: {
     lines: ReturnType<typeof useCart>["lines"];
     totals: ReturnType<typeof computeTotals>;
@@ -127,13 +130,18 @@ const Summary = ({
     setRewardApplied: (v: boolean) => void;
     unknownZip: ReactNode;
     pickupLabel?: string;
-}) => (
+    punches?: LinePunch[];
+}) => {
+    // A punch card covers everything: nothing left for points or a code to take off.
+    const nothingToPay = totals.subtotal - (totals.punchCredit ?? 0) <= 0;
+    return (
     <div className="flex flex-col">
         <div className="px-5 py-5">
-            <OrderLines lines={lines} />
+            <OrderLines lines={lines} punches={punches} />
         </div>
 
         {/* Rewards (Fox) */}
+        {!nothingToPay && (
         <div className="border-t border-secondary px-5 py-4">
             <div className="flex items-baseline justify-between gap-3">
                 <p className="text-md font-semibold text-primary">You have {REWARDS.points - (rewardApplied ? REWARDS.cost : 0)} points</p>
@@ -160,17 +168,21 @@ const Summary = ({
                 )}
             </div>
         </div>
+        )}
 
+        {!nothingToPay && (
         <div className="border-t border-secondary px-5 py-4">
             <PromoField label="Discount code or gift card" applied={promo} onApply={setPromo} onRemove={() => setPromo(null)} />
         </div>
+        )}
 
         <div className="border-t border-secondary px-5 py-5">
             <TotalsBlock totals={totals} pickupLabel={pickupLabel} />
             {unknownZip}
         </div>
     </div>
-);
+    );
+};
 
 /**
  * Checkout — Fox "Shop Checkout / 3. Checkout" rebuilt for Crane Web, plus the Nov 11 rules:
@@ -189,6 +201,7 @@ export const CheckoutPage = ({
     paymentModalOpen = false,
     summaryOpen: initialSummaryOpen = false,
     sendToOpen = false,
+    punchOff = false,
 }: CheckoutPageProps) => {
     const cart = useCart();
     const { course } = useWebSession();
@@ -198,9 +211,18 @@ export const CheckoutPage = ({
     const kinds = new Set(cart.lines.map((l) => l.product.kind));
     const mixed = kinds.size > 1;
     const food = !mixed && cart.kind === "food";
+    // Range buckets are handed over at the Pro Shop, so their orders are pickup only (Nov 30).
+    const range = !mixed && cart.kind === "retail" && hasRangeItems(cart.lines);
+    const pickupOnly = food || range;
+    const punch = useCheckoutPunches(cart.kind === "retail" && !mixed ? cart.lines : []);
+    useEffect(() => {
+        if (punchOff) punch.list.forEach((p) => punch.setOn(p.productId, false));
+        // Story state: once, on mount.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
-    const [fulfillmentChoice, setFulfillment] = useState<Fulfillment>(initialFulfillment ?? (food ? "pickup" : "ship"));
-    const fulfillment: Fulfillment = food ? "pickup" : fulfillmentChoice;
+    const [fulfillmentChoice, setFulfillment] = useState<Fulfillment>(initialFulfillment ?? (pickupOnly ? "pickup" : "ship"));
+    const fulfillment: Fulfillment = pickupOnly ? "pickup" : fulfillmentChoice;
     const [addresses, setAddresses] = useState<Address[]>(SAVED_ADDRESSES);
     const [addressId, setAddressId] = useState<string | null>(initialAddressId === undefined ? (SAVED_ADDRESSES.find((a) => a.isDefault)?.id ?? null) : initialAddressId);
     const [shipOpen, setShipOpen] = useState(shipToOpen || initialAddressId === null);
@@ -215,11 +237,13 @@ export const CheckoutPage = ({
     const [placing, setPlacing] = useState(false);
 
     const address = addresses.find((a) => a.id === addressId) ?? null;
-    const totals = computeTotals({ lines: cart.lines, fulfillment, address: fulfillment === "ship" ? address : null, promo, rewardApplied });
+    const totals = computeTotals({ lines: cart.lines, fulfillment, address: fulfillment === "ship" ? address : null, promo, rewardApplied, punchCredit: punch.credit, punchCount: punch.count });
     const payment = payments.find((p) => p.id === paymentId) ?? payments[0];
     const needsAddress = fulfillment === "ship" && !address;
-    const pickup = PICKUP[food ? "food" : "retail"];
-    const installments = !food && plan === "installments";
+    const pickup = pickupFor(food, cart.lines);
+    // $0 (a punch card covers it all): no plan, no card, "Complete order".
+    const free = totals.total === 0;
+    const installments = !food && !free && plan === "installments";
 
     const go = (path: string) => {
         navigate(path);
@@ -230,7 +254,18 @@ export const CheckoutPage = ({
         if (needsAddress || !payment) return;
         setPlacing(true);
         window.setTimeout(() => {
-            const id = placeOrder({ lines: cart.lines, kind: food ? "food" : "retail", fulfillment, address: fulfillment === "ship" ? address : null, payment, plan: installments ? "installments" : "now", totals, promo });
+            const id = placeOrder({
+                lines: cart.lines,
+                kind: food ? "food" : "retail",
+                fulfillment,
+                address: fulfillment === "ship" ? address : null,
+                payment,
+                plan: installments ? "installments" : "now",
+                totals,
+                promo,
+                ...(punch.list.length > 0 && { punches: punch.list }),
+            });
+            punch.spendAll();
             cart.clear();
             go(`/order/${id}`);
         }, 700);
@@ -273,16 +308,30 @@ export const CheckoutPage = ({
             </Notice>
         ) : null;
 
-    const summary = <Summary lines={cart.lines} totals={totals} promo={promo} setPromo={setPromo} rewardApplied={rewardApplied} setRewardApplied={setRewardApplied} unknownZip={unknownZip} pickupLabel={fulfillment === "pickup" ? `Pickup · ${pickup.place}` : undefined} />;
+    const summary = (
+        <Summary
+            lines={cart.lines}
+            totals={totals}
+            promo={promo}
+            setPromo={setPromo}
+            rewardApplied={rewardApplied}
+            setRewardApplied={setRewardApplied}
+            unknownZip={unknownZip}
+            pickupLabel={fulfillment === "pickup" ? `Pickup · ${pickup.place}` : undefined}
+            punches={punch.list}
+        />
+    );
 
-    const payLabel = installments ? "Continue to payment plans" : needsAddress ? "Pay now" : `Pay now · ${money(totals.total)}`;
+    const payLabel = free ? "Complete order" : installments ? "Continue to payment plans" : needsAddress ? "Pay now" : `Pay now · ${money(totals.total)}`;
     const payButton = (
-        <Button size="lg" fullWidth isLoading={placing} isDisabled={needsAddress} iconLeading={installments ? undefined : Lock01} onPress={pay} className="caps h-14 rounded-lg text-[13px]">
+        <Button size="lg" fullWidth isLoading={placing} isDisabled={needsAddress} iconLeading={free ? Check : installments ? undefined : Lock01} onPress={pay} className="caps h-14 rounded-lg text-[13px]">
             {placing ? "Placing order…" : payLabel}
         </Button>
     );
     const payNote = needsAddress ? (
         <p className="text-center text-sm text-error-primary">Add a shipping address to see tax and pay.</p>
+    ) : free ? (
+        <p className="text-center text-sm text-tertiary">No card needed. We'll use {punchesLabel(punch.count)} from your {punch.list[0]?.card.name ?? "punch card"}.</p>
     ) : installments ? (
         <p className="text-sm text-tertiary">
             Subject to eligibility. Installments offered through a financing partner.{" "}
@@ -343,8 +392,8 @@ export const CheckoutPage = ({
                                                 id: "ship",
                                                 icon: Truck01,
                                                 title: "Ship",
-                                                body: food ? "Not available for food & drinks" : totals.freeShipping ? "Ground · Free over $500" : `Ground · ${money(GROUND_SHIPPING)} · 4–7 business days`,
-                                                disabled: food,
+                                                body: food ? "Not available for food & drinks" : range ? "Not available for range buckets" : totals.freeShipping ? "Ground · Free over $500" : `Ground · ${money(GROUND_SHIPPING)} · 4–7 business days`,
+                                                disabled: pickupOnly,
                                             },
                                             { id: "pickup", icon: Building07, title: "Pick up at the course", body: `${course.shortName} ${pickup.place} · ${pickup.ready} · Free`, disabled: false },
                                         ] as const
@@ -373,6 +422,11 @@ export const CheckoutPage = ({
                                 {food && (
                                     <Notice tone="info" title="Food & drink orders are pickup only" className="rounded-lg text-sm">
                                         Everything is made fresh at the Snack Bar, so it can't be shipped. Pick it up at the clubhouse window.
+                                    </Notice>
+                                )}
+                                {range && (
+                                    <Notice tone="info" title="Range buckets are picked up at the Pro Shop" className="rounded-lg text-sm">
+                                        Show your order at the counter and they'll hand you the bucket.
                                     </Notice>
                                 )}
                             </PanelSection>
@@ -442,7 +496,7 @@ export const CheckoutPage = ({
                                             <p>
                                                 {pickup.ready} · {pickup.hours}
                                             </p>
-                                            <p className="mt-1">We'll text {USER.phone} when it's ready. Taxed at the course's rate.</p>
+                                            <p className="mt-1">{range ? "Show your order at the counter." : `We'll text ${USER.phone} when it's ready.`} Taxed at the course's rate.</p>
                                         </div>
                                     </div>
                                 </PanelSection>
@@ -463,8 +517,21 @@ export const CheckoutPage = ({
                                 </PanelSection>
                             )}
 
+                            {/* Punch card (Nov 30): on by default, switch off to pay for the item instead */}
+                            {punch.list.length > 0 && (
+                                <PanelSection label="Punch card" icon={Ticket01}>
+                                    <p className="-mt-1 text-sm text-tertiary">{punch.count > 0 ? "Covered items are free. Turn a punch off to save it and pay instead." : "Turn the punch on to use your card for this item."}</p>
+                                    <div className="flex flex-col gap-2">
+                                        {punch.list.map((p) => {
+                                            const line = cart.lines.find((l) => l.product.id === p.productId && l.variant === p.variant)!;
+                                            return <PunchToggle key={`${p.productId}-${p.variant}`} punch={p} itemTitle={line.product.title.replace(/ \(.*\)$/, "")} price={line.product.price * line.qty} onChange={(on) => punch.setOn(p.productId, on)} />;
+                                        })}
+                                    </div>
+                                </PanelSection>
+                            )}
+
                             {/* Plan */}
-                            {!food && (
+                            {!food && !free && (
                                 <PanelSection label="Plan">
                                     <AriaRadioGroup aria-label="Plan" value={plan} onChange={(v) => setPlan(v as Plan)} className="flex flex-col gap-2">
                                         <ChoiceRow value="now">
@@ -484,8 +551,17 @@ export const CheckoutPage = ({
                                 </PanelSection>
                             )}
 
-                            {/* Payment */}
-                            <PaymentSection payments={payments} setPayments={setPayments} paymentId={paymentId} setPaymentId={setPaymentId} onAdd={() => setPayOpen(true)} />
+                            {/* Payment — skipped at $0 */}
+                            {free ? (
+                                <PanelSection label="Payment">
+                                    <p className="-mt-1 flex items-center gap-2 text-md text-secondary">
+                                        <Ticket01 className="size-5 shrink-0 text-fg-success-secondary" aria-hidden="true" />
+                                        Nothing to pay. Your punch card covers this order.
+                                    </p>
+                                </PanelSection>
+                            ) : (
+                                <PaymentSection payments={payments} setPayments={setPayments} paymentId={paymentId} setPaymentId={setPaymentId} onAdd={() => setPayOpen(true)} />
+                            )}
                         </Panel>
 
                         <div className="hidden flex-col gap-2 @desktop:flex">

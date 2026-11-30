@@ -13,7 +13,8 @@ import { KIND_LABEL, priceOf, productPath } from "@/data/shop";
 import { useCart, type CartLine } from "../cart-store";
 import { WebShell } from "../web-shell";
 import { computeGiftTotals, computeTotals, itemsLabel, money } from "./checkout-data";
-import { focusRing, giftLineDetail, GiftTotalsBlock, PromoField, QtyStepper, ShipProgress, Thumb, TotalsBlock } from "./checkout-ui";
+import { focusRing, giftLineDetail, GiftTotalsBlock, LinePrice, PromoField, PunchToggle, QtyStepper, ShipProgress, Thumb, TotalsBlock } from "./checkout-ui";
+import { hasRangeItems, pickupFor, punchFor, useCheckoutPunches, type LinePunch } from "./punch-checkout";
 import { carryPromo } from "./checkout-session";
 
 export interface CartPageProps {
@@ -21,7 +22,7 @@ export interface CartPageProps {
     promo?: string;
 }
 
-const CartLineRow = ({ line }: { line: CartLine }) => {
+const CartLineRow = ({ line, punch, onPunch }: { line: CartLine; /** A punch card covers this line (Nov 30). */ punch?: LinePunch; onPunch?: (on: boolean) => void }) => {
     const { setQty, remove } = useCart();
     const each = priceOf(line.product);
     return (
@@ -44,8 +45,9 @@ const CartLineRow = ({ line }: { line: CartLine }) => {
                             <Trash01 className="size-4" aria-hidden="true" /> Remove
                         </AriaButton>
                     </div>
+                    {punch && onPunch && <PunchToggle punch={punch} price={each * line.qty} onChange={onPunch} className="mt-3 @tablet:max-w-sm" />}
                 </div>
-                <p className="shrink-0 text-md font-semibold text-primary tabular-nums @tablet:text-right">{money(each * line.qty)}</p>
+                <LinePrice amount={each * line.qty} credit={punch?.on ? punch.credit : 0} className="text-md @tablet:items-end" />
             </div>
         </li>
     );
@@ -187,8 +189,13 @@ export const CartPage = ({ promo: initialPromo }: CartPageProps) => {
     const kinds = [...new Set(cart.lines.map((l) => l.product.kind))];
     const mixed = kinds.length > 1;
     const food = !mixed && cart.kind === "food";
-    const totals = computeTotals({ lines: cart.lines, fulfillment: food ? "pickup" : "ship", address: null, promo, shippingKnown: false });
+    // Range buckets are picked up at the Pro Shop (Nov 30), like food.
+    const range = !mixed && !food && hasRangeItems(cart.lines);
+    const pickupOnly = food || range;
+    const punch = useCheckoutPunches(mixed ? [] : cart.lines);
+    const totals = computeTotals({ lines: cart.lines, fulfillment: pickupOnly ? "pickup" : "ship", address: null, promo, shippingKnown: false, punchCredit: punch.credit, punchCount: punch.count });
     const freeShip = !food && totals.freeShipping;
+    const free = totals.total === 0;
 
     const checkout = () => {
         carryPromo(promo);
@@ -261,6 +268,11 @@ export const CartPage = ({ promo: initialPromo }: CartPageProps) => {
                                 Everything is made fresh at the Snack Bar. You'll pick it up at the clubhouse window — we'll text you when it's ready.
                             </Notice>
                         )}
+                        {range && (
+                            <Notice tone="info" title="Range buckets are picked up at the Pro Shop" className="rounded-lg text-sm">
+                                Show your order at the counter and they'll hand you the bucket.
+                            </Notice>
+                        )}
 
                         {groups.map((g) => (
                             <Panel
@@ -279,7 +291,7 @@ export const CartPage = ({ promo: initialPromo }: CartPageProps) => {
                                     </span>
                                 }
                             >
-                                {!mixed && !food && (
+                                {!mixed && !pickupOnly && (
                                     <div className="border-b border-secondary px-5 py-4">
                                         <ShipProgress
                                             subtotal={totals.subtotal}
@@ -295,7 +307,7 @@ export const CartPage = ({ promo: initialPromo }: CartPageProps) => {
                                 )}
                                 <ul className="divide-y divide-secondary px-5">
                                     {g.lines.map((l) => (
-                                        <CartLineRow key={`${l.product.id}-${l.variant}`} line={l} />
+                                        <CartLineRow key={`${l.product.id}-${l.variant}`} line={l} punch={punchFor(punch.list, l)} onPunch={(on) => punch.setOn(l.product.id, on)} />
                                     ))}
                                 </ul>
                             </Panel>
@@ -316,16 +328,16 @@ export const CartPage = ({ promo: initialPromo }: CartPageProps) => {
                                 <TotalsBlock
                                     totals={totals}
                                     taxPending="Calculated at checkout"
-                                    shippingPending={food ? undefined : "Calculated at checkout"}
-                                    totalLabel={food ? "Total" : "Estimated total"}
+                                    shippingPending={pickupOnly ? undefined : "Calculated at checkout"}
+                                    totalLabel={pickupOnly ? "Total" : "Estimated total"}
                                     showCurrency={false}
-                                    pickupLabel={food ? "Pickup · Snack Bar" : undefined}
+                                    pickupLabel={pickupOnly ? `Pickup · ${pickupFor(food, cart.lines).place}` : undefined}
                                 />
                             </div>
                         </Panel>
                         <div className="mt-4 hidden flex-col gap-3 @desktop:flex">
                             {checkoutButton()}
-                            <p className="text-center text-sm text-tertiary">{mixed ? "Remove one group to check out." : "Payment method and final total are confirmed at checkout."}</p>
+                            <p className="text-center text-sm text-tertiary">{mixed ? "Remove one group to check out." : free ? "Your punch card covers this order. No card needed." : "Payment method and final total are confirmed at checkout."}</p>
                         </div>
                     </aside>
                 </div>
@@ -333,7 +345,7 @@ export const CartPage = ({ promo: initialPromo }: CartPageProps) => {
                 {/* Mobile / tablet: sticky checkout bar */}
                 <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-secondary bg-primary px-4 pt-3 pb-4 @tablet:-mx-8 @tablet:px-8 @desktop:hidden">
                     <div className="mb-2 flex items-baseline justify-between text-sm">
-                        <span className="text-tertiary">{mixed ? "Remove one group to check out" : `${food ? "Total" : "Estimated total"} · ${itemsLabel(totals.count)}`}</span>
+                        <span className="text-tertiary">{mixed ? "Remove one group to check out" : `${pickupOnly ? "Total" : "Estimated total"} · ${itemsLabel(totals.count)}`}</span>
                         <span className="text-lg font-bold text-brand-secondary tabular-nums">{money(totals.total)}</span>
                     </div>
                     {checkoutButton()}

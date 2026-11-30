@@ -1,4 +1,6 @@
 export { ActivitiesPage, type ActivitiesPageProps } from "./activities-page";
+export { ActivityReservationPage, type ActivityReservationPageProps } from "./activity-reservation-page";
+export { reservationPath } from "./activity-punch-ui";
 export { CalendarPage, type CalendarPageProps } from "./calendar-page";
 export { ClinicDetailPage, type ClinicDetailPageProps } from "./clinic-detail-page";
 export { ClinicsBrowsePage, type ClinicsBrowsePageProps } from "./clinics-browse-page";

@@ -1,0 +1,102 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Banner, Callout, DocButton, DocLink, DocPage, DocTable, Pill, Section, Status, iphonePrototype, webPrototype } from "../../docs-kit/docs-kit";
+
+<Meta title="Reviews/Nov 30 – Checkout punch cards/Summary" />
+
+<DocPage>
+
+<Banner
+    eyebrow="Review · Nov 30, 2026"
+    title="Using a punch card"
+    pills={<><Pill>Crane Web · iPhone app</Pill><Pill>Checkout · tee times · simulator bays</Pill><Pill tone="mint">Design for review</Pill></>}
+    actions={<><DocButton href={webPrototype("/activities")}>Book a bay on Crane Web</DocButton><DocLink href={iphonePrototype("/home/book-bay")}>iPhone · Book a Bay</DocLink><DocLink to="reviews-nov-30-checkout-punch-cards-crane-web--checkout-balance">Crane Web checkout</DocLink><DocLink to="reviews-nov-30-checkout-punch-cards-iphone-app--payment-punch-applied">iPhone cart</DocLink></>}
+>
+    Golfers already buy punch cards. This is what happens when they use one. There are three cases. A shop item the card covers is taken off at checkout. A tee time just reminds the golfer that they have rounds to use at check-in. A simulator bay holds a punch when it's booked, so a member can't book more bays than they have punches.
+</Banner>
+
+<Section title="The three flows">
+<DocTable
+    columns={["Flow", "What the golfer sees", "When the punch is used"]}
+    widths={["20%", "55%", "25%"]}
+    rows={[
+        [<strong>1. Paying at checkout</strong>, "A covered item, like a Large Range Bucket, shows \"Punch card · 1 punch\" and goes to $0.00. The punch is applied automatically, and a switch turns it off to pay instead. Anything else in the order is paid as usual. If the total is $0, there's nothing to pay and the button reads Complete order.", "When the order is placed."],
+        [<strong>2. Booking a tee time</strong>, "A note on the booking: you have rounds on your Golf & Range Card, use it when you check in. Nothing is taken off online, and the price and amount due don't change.", "At the course, when the pro shop checks the golfer in."],
+        [<strong>3. Booking a simulator bay</strong>, "The booking shows \"Uses 1 punch\" and how many are left. The confirmation says the punch is held and until when it can be cancelled for it back. With none left, the golfer pays for the bay instead, with a link to buy more punches.", "Held when the bay is booked; spent when the time comes."],
+    ]}
+/>
+</Section>
+
+<Section title="Decided with Justin (Nov 30)">
+<DocTable
+    columns={["Topic", "Decision", "In the prototype"]}
+    widths={["20%", "52%", "28%"]}
+    rows={[
+        [<strong>Where</strong>, "Crane Web and the iPhone app, in this Reviews folder.", <Status tone="done">Built</Status>],
+        [<strong>Applying a punch at checkout</strong>, "Automatic, with a switch to save the punch and pay instead.", <Status tone="done">Built</Status>],
+        [<strong>No punches left (bays)</strong>, "The golfer pays for the booking instead and is offered more punches. Booking isn't blocked.", <Status tone="done">Built</Status>],
+        [<strong>Cancelling a bay</strong>, "Cancel 24 hours or more before the start and the punch comes back. Later, or a no-show, and it's spent.", <Status tone="done">Built</Status>],
+        [<strong>Punches per bay booking</strong>, "One punch per reservation, any length: a 90-minute booking still uses 1. Fox's Nov 30 flow uses the same rule.", <Status tone="done">Built</Status>],
+        [<strong>Pull request</strong>, "Left open for review, not merged.", "—"],
+    ]}
+/>
+</Section>
+
+<Section title="Where to look">
+<DocTable
+    columns={["Flow", "Crane Web", "iPhone app"]}
+    widths={["22%", "39%", "39%"]}
+    rows={[
+        [<strong>Checkout</strong>, <><DocLink to="reviews-nov-30-checkout-punch-cards-crane-web--cart-with-punch">Cart</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-crane-web--checkout-balance">Balance left</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-crane-web--checkout-free">$0, Complete order</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-crane-web--checkout-punch-off">Punch off</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-crane-web--confirmation-punch">Confirmation</DocLink></>, <><DocLink to="reviews-nov-30-checkout-punch-cards-iphone-app--payment-punch-applied">Punch applied</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-iphone-app--payment-remaining-balance">Balance left</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-iphone-app--payment-zero">$0</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-iphone-app--payment-punch-off">Punch off</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-iphone-app--payment-order-complete">Done</DocLink></>],
+        [<strong>Tee times</strong>, <><DocLink to="reviews-nov-30-checkout-punch-cards-crane-web--tee-times">Tee sheet</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-crane-web--tee-time-checkout">Checkout</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-crane-web--tee-time-confirmation">Confirmation</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-crane-web--my-rounds">My rounds</DocLink></>, <><DocLink to="reviews-nov-30-checkout-punch-cards-iphone-app--tee-configure-booking">Configure Booking</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-iphone-app--tee-booking-summary">Booking Summary</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-iphone-app--tee-booking-details">Booking details</DocLink></>],
+        [<strong>Simulator bays</strong>, <><DocLink to="reviews-nov-30-checkout-punch-cards-crane-web--bay-with-punches">With punches</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-crane-web--bay-90-minutes">90 min, 1 punch</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-crane-web--bay-no-punches">None left</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-crane-web--bay-held">Booked, punch held</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-crane-web--cancel-before-cutoff">Cancel in time</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-crane-web--cancel-after-cutoff">Cancel late</DocLink></>, <><DocLink to="reviews-nov-30-checkout-punch-cards-iphone-app--book-bay">Book a Bay</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-iphone-app--book-bay-90">90 min, 1 punch</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-iphone-app--book-bay-none-left">None left</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-iphone-app--bay-booked">Reserved</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-iphone-app--bay-cancel-before-cutoff">Cancel in time</DocLink> · <DocLink to="reviews-nov-30-checkout-punch-cards-iphone-app--bay-cancel-after-cutoff">Cancel late</DocLink></>],
+        [<strong>Wallet</strong>, <DocLink to="reviews-nov-30-checkout-punch-cards-crane-web--wallet-held">Wallet with a held punch</DocLink>, <DocLink to="reviews-nov-30-checkout-punch-cards-iphone-app--wallet">Punch Cards with a held punch</DocLink>],
+    ]}
+/>
+</Section>
+
+<Section title="Choices made in the mock (to confirm)">
+<DocTable
+    columns={["Choice", "In the mock"]}
+    widths={["38%", "62%"]}
+    rows={[
+        ["Range buckets on Crane Web", "Pick up only, at the Pro Shop. Shipping is off for an order with a bucket, so a bucket-only order can reach $0."],
+        ["Tax and fees", "Charged only on what's paid. A punched line isn't taxed."],
+        ["Tee time total", "Stays at full price. The punch note sits beside it, since nothing is taken off online."],
+        ["Late cancel of a paid bay", "No refund inside 24 hours, the same rule as a punch."],
+        ["\"Held\" badge", "Amber (warning). Gray is the other option."],
+        ["iPhone Store", "The app had no shop checkout, so a small Home › Store tab and a Cart were added to show the payment states."],
+    ]}
+/>
+</Section>
+
+<Section title="How it fits together">
+<DocTable
+    columns={["Piece", "Detail"]}
+    widths={["24%", "76%"]}
+    rows={[
+        [<strong>The cards</strong>, "A card holds several items, each with its own punches, as built in Buck (Products › Punch Cards). The sample golfer has a Golf & Range Card (Any round 17 of 20 left, Large Range Bucket 8 of 10) and a Simulator Membership (Any activity, 2 left, 1 held by an upcoming booking)."],
+        [<strong>Held punches</strong>, "A booked bay takes a punch out of \"left\" straight away. The wallet shows used, held and left, so the count never promises a punch that's already booked."],
+        [<strong>More of an item than punches</strong>, "Each unit takes one punch until the card runs out. Any extra units are paid for."],
+        [<strong>Data</strong>, "src/data/punch-card-use.ts: the cards, punches left, which card covers what, and the cancel cutoff. Both Crane Web and the iPhone app use it."],
+    ]}
+/>
+</Section>
+
+<Section title="Left open">
+<DocTable
+    columns={["Question", "Why it matters"]}
+    widths={["45%", "55%"]}
+    rows={[
+        ["Can a host's card cover guests' tee times or bays?", "Decides whether a booking for four can use four punches from one card."],
+        ["Does a held punch expire with the card?", "A bay booked for after the card's expiry date needs a rule: block it, or pay."],
+        ["Is 24 hours the cutoff for every course?", "It could be a course setting in Buck rather than a fixed rule."],
+        ["If punches cover only part of a line (2 buckets, 1 punch left), is that allowed?", "The mock covers 1 and charges for the other. The alternative is all or nothing."],
+        ["Should a member be able to pay for a bay while they still have punches?", "Checkout has a \"pay instead\" switch; bay booking doesn't yet."],
+        ["Real bay prices, lengths, hours and the punch card's price", "The mock uses sample numbers."],
+    ]}
+/>
+</Section>
+
+<Callout title="Sample people only.">The golfer is Crane's sample golfer; card numbers, counts and dates are made up.</Callout>
+
+</DocPage>

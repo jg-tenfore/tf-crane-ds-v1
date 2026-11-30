@@ -13,13 +13,19 @@ import { CourseLogo } from "@/screens/chrome/course-logo";
 import { useBookings } from "@/screens/bookings/bookings-store";
 import { useToast } from "@/components/feedback/toast";
 import { useAppShell } from "@/components/prototype/app-shell";
+import { useStack } from "@/components/prototype/stack-navigator";
+import { useAppCart } from "./app-cart-store";
 import { ConfigureBookingSheet } from "./configure-booking-sheet";
+import { ActivitiesSection, StoreSection } from "./course-sections";
 
 export interface TeeSheetScreenProps {
     /** Open the Configure Booking sheet on this tee time index (for stories). */
     openTeeTimeIndex?: number;
     bookingStep?: "configure" | "summary";
+    /** Badge on the cart button. Defaults to the app cart's item count. */
     cartCount?: number;
+    /** Start on a section tab: "tee" (default), "store", "activities"… */
+    initialSection?: string;
 }
 
 /**
@@ -27,11 +33,13 @@ export interface TeeSheetScreenProps {
  * section tabs (Tee / Store / Activities / Clinics / Restaurant), a date strip,
  * then tee times. Tapping an open time opens Configure Booking.
  */
-export const TeeSheetScreen = ({ openTeeTimeIndex, bookingStep, cartCount = 0 }: TeeSheetScreenProps) => {
+export const TeeSheetScreen = ({ openTeeTimeIndex, bookingStep, cartCount, initialSection = "tee" }: TeeSheetScreenProps) => {
     const { course, setDrawerOpen, setInfoOpen } = useCourse();
     const days = useMemo(() => buildDays(TODAY), []);
     const [day, setDay] = useState(days[0].id);
-    const [section, setSection] = useState("tee");
+    const [section, setSection] = useState(initialSection);
+    const cart = useAppCart();
+    const stack = useStack();
     const sheet = useMemo(() => teeSheet(course), [course]);
     const [selected, setSelected] = useState<TeeTime | null>(openTeeTimeIndex != null ? sheet[openTeeTimeIndex] : null);
     const navHeight = useNavChromeHeight();
@@ -47,7 +55,8 @@ export const TeeSheetScreen = ({ openTeeTimeIndex, bookingStep, cartCount = 0 }:
                 courseName={course.name}
                 city={course.city}
                 logo={hasCourseBrand(course) ? <CourseLogo course={course} size={32} className="rounded-md" /> : undefined}
-                cartCount={cartCount}
+                cartCount={cartCount ?? cart.count}
+                onCart={() => stack.push("cart")}
                 onMenu={() => setDrawerOpen(true)}
                 onCourseInfo={() => setInfoOpen(true)}
             />
@@ -65,6 +74,10 @@ export const TeeSheetScreen = ({ openTeeTimeIndex, bookingStep, cartCount = 0 }:
                             <TeeTimeCard key={t.id} teeTime={t} onPress={setSelected} />
                         ))}
                     </div>
+                ) : section === "store" ? (
+                    <StoreSection />
+                ) : section === "activities" ? (
+                    <ActivitiesSection />
                 ) : (
                     <EmptyState
                         icon={ShoppingBag01}

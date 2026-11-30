@@ -5,7 +5,9 @@ import { WebHeader, type WebSection } from "@/components/web/web-header";
 import { orgCourses, type WebOrg } from "@/components/web/web-org";
 import { useWebRouter } from "@/components/web/web-router";
 import { COURSES, courseById, USER, type Course } from "@/data/crane";
+import type { GolferPunchCard } from "@/data/punch-card-use";
 import { useCart } from "./cart-store";
+import { PunchCardsProvider, type ActivityReservation } from "./punch-cards-store";
 
 interface WebSessionApi {
     course: Course;
@@ -42,6 +44,10 @@ export interface WebSessionProviderProps {
     signedIn?: boolean;
     /** Organization site (multi-course tenant). Omit for single-course Crane Web. */
     org?: WebOrg | null;
+    /** The golfer's punch cards (default: the sample Golf & Range Card + Simulator Membership). */
+    punchCards?: GolferPunchCard[];
+    /** Activity reservations already on the books (default: one bay booking holding a punch). */
+    activityReservations?: ActivityReservation[];
     children: ReactNode;
 }
 
@@ -50,7 +56,7 @@ export interface WebSessionProviderProps {
  * Pass `org` for an organization site: the chrome switches to the org's header, nav and footer, and the
  * course starts on "any course" unless `courseId` is given.
  */
-export const WebSessionProvider = ({ courseId, signedIn = true, org = null, children }: WebSessionProviderProps) => {
+export const WebSessionProvider = ({ courseId, signedIn = true, org = null, punchCards, activityReservations, children }: WebSessionProviderProps) => {
     const [course, setCourseState] = useState(() => courseById(courseId ?? org?.courses[0] ?? "sagamore-spring"));
     const [anyCourse, setAnyCourse] = useState(() => !!org && !courseId);
     const [userName, setUserName] = useState<string | null>(signedIn ? USER.firstName : null);
@@ -76,7 +82,9 @@ export const WebSessionProvider = ({ courseId, signedIn = true, org = null, chil
                 openCoursePicker: () => setCoursePickerOpen(true),
             }}
         >
-            {children}
+            <PunchCardsProvider cards={punchCards} reservations={activityReservations}>
+                {children}
+            </PunchCardsProvider>
         </WebSessionContext.Provider>
     );
 };

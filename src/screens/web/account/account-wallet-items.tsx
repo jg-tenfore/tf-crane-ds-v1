@@ -6,6 +6,9 @@ import { ProgressBar } from "@/components/base/progress-bar";
 import { GiftArtThumb } from "@/components/gift-cards/gift-art-card";
 import { currency, formatDate, walletStatus, type GiftCard, type Membership, type PunchCard, type RainCheck, type WalletStatus } from "@/data/crane";
 import type { SentGift } from "@/data/gift-cards";
+import { punchesLeft, type GolferPunchCard } from "@/data/punch-card-use";
+import { HeldBookings, PunchDots } from "@/screens/web/events/activity-punch-ui";
+import type { ActivityReservation } from "@/screens/web/punch-cards-store";
 import { cx } from "@/utils/cx";
 import { WalletStatusBadge } from "./account-ui";
 
@@ -73,6 +76,37 @@ export const PunchCardTile = ({ card, action }: { card: PunchCard; action?: Reac
         </div>
     </ItemCard>
 );
+
+/**
+ * A golfer punch card (Nov 30): each item as Buck words it ("Any round", "Large Range Bucket",
+ * "Any activity") with what's left. Punches held by upcoming bookings show as held, with links to
+ * those bookings.
+ */
+export const GolferPunchCardTile = ({ card, reservations = [], action }: { card: GolferPunchCard; reservations?: ActivityReservation[]; action?: ReactNode }) => {
+    const anyLeft = card.items.some((i) => punchesLeft(i) > 0 || (i.held ?? 0) > 0);
+    return (
+        <ItemCard icon={Ticket01} title={card.name} subtitle={`#${card.number} · Expires ${formatDate(card.expires)}`} status={walletStatus({ expires: card.expires, used: anyLeft ? 0 : 1, total: 1 })} action={action}>
+            <div className="flex flex-col gap-4">
+                {card.items.map((i) => {
+                    const held = i.held ?? 0;
+                    const valueLabel = `${punchesLeft(i)} of ${i.total} left${held ? ` · ${held} held` : ""}`;
+                    return i.kind === "activity" ? (
+                        <div key={i.id} className="flex flex-col gap-2">
+                            <div className="flex items-baseline justify-between gap-3 text-sm">
+                                <span className="font-medium text-secondary">{i.label}</span>
+                                <span className="text-tertiary tabular-nums">{valueLabel}</span>
+                            </div>
+                            <PunchDots item={i} />
+                            <HeldBookings reservations={reservations.filter((r) => r.itemId === i.id)} />
+                        </div>
+                    ) : (
+                        <Meter key={i.id} label={i.label} value={i.used + held} max={i.total} valueLabel={valueLabel} />
+                    );
+                })}
+            </div>
+        </ItemCard>
+    );
+};
 
 export const rainCheckStatus = (c: RainCheck) => walletStatus({ expires: c.expires, used: c.used, total: c.amount });
 

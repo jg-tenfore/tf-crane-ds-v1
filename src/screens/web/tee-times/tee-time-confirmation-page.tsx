@@ -14,6 +14,7 @@ import { useWebSession, WebShell } from "../web-shell";
 import sagamorePhoto from "./images/sagamore-spring-course.jpg";
 import { CART_FEE, currency, dateOf, dayType, defaultTeeTime, findTeeTime, fmtDay, fmtLongDay, insideCancelWindow, parseConfirmation, playersLabel, priceRound, timeLabel } from "./tee-times-data";
 import { useTeeTimeRounds } from "./tee-time-rounds-store";
+import { RoundPunchNote } from "./round-punch-note";
 import { PlayerAvatar, YouTag, focusRing, webBtn } from "./tee-times-ui";
 
 export interface TeeTimeConfirmationPageProps {
@@ -214,6 +215,7 @@ export const TeeTimeConfirmationPage = ({ id = "421292164" }: TeeTimeConfirmatio
                             <p className="mt-1 text-sm text-tertiary">
                                 Nothing was charged today. Your {PAYMENT_CARDS[0].brand} ending in {PAYMENT_CARDS[0].last4} is held only to cover no-show fees.
                             </p>
+                            {!cancelled && <RoundPunchNote variant="inline" className="mt-3" />}
                         </section>
 
                         {/* Important information */}

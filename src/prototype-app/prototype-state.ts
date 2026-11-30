@@ -1,6 +1,7 @@
 import type { CraneTab } from "@/components/prototype/app-shell";
 import type { Route } from "@/components/prototype/stack-navigator";
-import { BOOKINGS, courseById, type Booking } from "@/data/crane";
+import { APP_BOOKINGS } from "@/data/activity-bookings";
+import { courseById, type Booking } from "@/data/crane";
 import type { AppearanceMode } from "@/screens/profile/appearance-screen";
 
 /**
@@ -31,7 +32,7 @@ export const defaultState = (): PrototypeState => ({
     stacks: { home: [{ name: "home" }], bookings: [{ name: "bookings" }], profile: [{ name: "profile" }] },
     appearance: "light",
     courseId: "sagamore-hampton",
-    bookings: BOOKINGS,
+    bookings: APP_BOOKINGS,
     communitySeen: false,
 });
 
@@ -86,8 +87,11 @@ const decodeRoute = (seg: string): Route => {
     return id ? { name, params: { id } } : { name };
 };
 
+/** A tab's stack in the hash: the root is implied unless it carries an id (`#/home/home:activities`). */
+const stackPath = (stack: Route[]) => (typeof stack[0]?.params?.id === "string" ? stack : stack.slice(1)).map(encodeRoute).join("/");
+
 export const toHash = (s: PrototypeState) =>
-    s.signedIn ? `#/${s.tab}/${s.stacks[s.tab].slice(1).map(encodeRoute).join("/")}`.replace(/\/$/, "") : `#/auth/${s.authStack.map(encodeRoute).join("/")}`;
+    s.signedIn ? `#/${s.tab}/${stackPath(s.stacks[s.tab])}`.replace(/\/$/, "") : `#/auth/${s.authStack.map(encodeRoute).join("/")}`;
 
 /** Apply a deep link on top of a base state. Unknown hashes leave the state untouched. */
 export const applyHash = (base: PrototypeState, hash: string): PrototypeState => {
@@ -99,8 +103,11 @@ export const applyHash = (base: PrototypeState, hash: string): PrototypeState =>
     }
     if ((TABS as string[]).includes(head)) {
         const tab = head as CraneTab;
-        const routes = rest.map(decodeRoute).filter((r) => r.name !== TAB_ROOTS[tab]);
-        return { ...base, signedIn: true, tab, stacks: { ...base.stacks, [tab]: [{ name: TAB_ROOTS[tab] }, ...routes] } };
+        const decoded = rest.map(decodeRoute);
+        // A root with an id opens the root in that state (Home on a section, or with a sheet open).
+        const root = decoded[0]?.name === TAB_ROOTS[tab] ? decoded[0] : { name: TAB_ROOTS[tab] };
+        const routes = decoded.filter((r) => r.name !== TAB_ROOTS[tab]);
+        return { ...base, signedIn: true, tab, stacks: { ...base.stacks, [tab]: [root, ...routes] } };
     }
     return base;
 };

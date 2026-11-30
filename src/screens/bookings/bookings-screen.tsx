@@ -7,6 +7,8 @@ import { UnderlineTabs } from "@/components/navigation/underline-tabs";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { IconTile } from "@/components/base/card";
 import { useStack } from "@/components/prototype/stack-navigator";
+import { Tag } from "@/components/base/badge";
+import { durationLabel } from "@/data/activity-bookings";
 import { PURCHASES, currency, type Booking } from "@/data/crane";
 import { useBookings } from "./bookings-store";
 
@@ -25,10 +27,30 @@ const BookingRow = ({ booking, onPress }: { booking: Booking; onPress: () => voi
     <AriaButton onPress={onPress} className={rowClass}>
         <DateTile date={booking.date} />
         <span className="min-w-0 flex-1">
-            <span className="block truncate text-ios-headline text-primary">{booking.course.name}</span>
-            <span className="block truncate text-ios-subheadline text-tertiary">
-                {booking.time} · {booking.players} {booking.players === 1 ? "player" : "players"} · {booking.course.shortName}
-            </span>
+            {booking.activity ? (
+                <>
+                    <span className="flex items-center gap-2">
+                        <span className="truncate text-ios-headline text-primary">
+                            {booking.activity.name} · {booking.activity.bay}
+                        </span>
+                    </span>
+                    <span className="block truncate text-ios-subheadline text-tertiary">
+                        {booking.time} · {durationLabel(booking.activity.minutes)} · {booking.players} {booking.players === 1 ? "player" : "players"}
+                    </span>
+                    {booking.status === "upcoming" && (
+                        <Tag tone={booking.activity.punches ? "brand" : "gray"} variant="soft" className="mt-1">
+                            {booking.activity.punches ? "Punch held" : "Paid"}
+                        </Tag>
+                    )}
+                </>
+            ) : (
+                <>
+                    <span className="block truncate text-ios-headline text-primary">{booking.course.name}</span>
+                    <span className="block truncate text-ios-subheadline text-tertiary">
+                        {booking.time} · {booking.players} {booking.players === 1 ? "player" : "players"} · {booking.course.shortName}
+                    </span>
+                </>
+            )}
         </span>
         <ChevronRight className="size-5 text-fg-quaternary" aria-hidden="true" />
     </AriaButton>
@@ -64,7 +86,7 @@ export const BookingsScreen = ({ initialTab = "reservations", empty }: { initial
         >
             {tab === "reservations" ? (
                 bookings.length === 0 ? (
-                    <EmptyState variant="featured" icon={Calendar} title="No reservations yet" description="Tee times you book will show up here." className="pt-40" />
+                    <EmptyState variant="featured" icon={Calendar} title="No reservations yet" description="Tee times and bays you book will show up here." className="pt-40" />
                 ) : (
                     <div className="space-y-5 px-gutter pt-4">
                         {[
@@ -76,7 +98,7 @@ export const BookingsScreen = ({ initialTab = "reservations", empty }: { initial
                                     <h2 className="mb-2.5 text-ios-title3 font-bold text-primary">{label as string}</h2>
                                     <div className="space-y-2.5">
                                         {(list as Booking[]).map((b) => (
-                                            <BookingRow key={b.id} booking={b} onPress={() => stack.push("tee-time-details", { id: b.id })} />
+                                            <BookingRow key={b.id} booking={b} onPress={() => stack.push(b.activity ? "bay-details" : "tee-time-details", { id: b.id })} />
                                         ))}
                                     </div>
                                 </section>

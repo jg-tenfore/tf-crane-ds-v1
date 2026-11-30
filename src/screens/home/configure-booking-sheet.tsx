@@ -8,7 +8,10 @@ import { Notice } from "@/components/feedback/notice";
 import { KeyValueRow } from "@/components/lists/list";
 import { BottomSheet } from "@/components/overlays/bottom-sheet";
 import type { TeeTime } from "@/components/lists/tee-time-card";
+import { PunchNote, roundsNoteTitle } from "@/components/punch-cards/punch-card-parts";
 import { BOOKING_NOTICE, USER, currency, type Course } from "@/data/crane";
+import { punchForRounds } from "@/data/punch-card-use";
+import { useGolferPunchCards } from "@/screens/profile/punch-cards-store";
 
 const CART_FEE = 26;
 
@@ -32,6 +35,8 @@ export const ConfigureBookingSheet = ({ teeTime, course, dateLabel, onOpenChange
     const [holes, setHoles] = useState("18");
     const [transport, setTransport] = useState("walking");
     const [reserving, setReserving] = useState(false);
+    const rounds = punchForRounds(useGolferPunchCards().cards);
+    const punchNote = rounds && <PunchNote title={roundsNoteTitle(rounds.card.name, rounds.item)} detail="Use it when you check in. Nothing is used now." />;
 
     if (!teeTime) return null;
     const count = Number(players);
@@ -90,6 +95,7 @@ export const ConfigureBookingSheet = ({ teeTime, course, dateLabel, onOpenChange
                         <div className="text-ios-headline text-primary">{course.name}</div>
                         <div className="text-ios-subheadline text-tertiary">{course.shortName}</div>
                     </div>
+                    {punchNote}
                     <div>
                         <div className="mb-2 flex items-baseline justify-between">
                             <span className="text-ios-headline text-primary">Number of Players</span>
@@ -163,6 +169,7 @@ export const ConfigureBookingSheet = ({ teeTime, course, dateLabel, onOpenChange
                             {transport === "cart" && <KeyValueRow label={<span className="text-primary">Golf Car × {count}</span>} value={currency(CART_FEE * count)} />}
                         </div>
                     </Card>
+                    {punchNote}
                     <p className="text-center text-ios-footnote text-tertiary italic">Final pricing including taxes and fees will be calculated at checkout.</p>
                 </div>
             )}

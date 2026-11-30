@@ -11,6 +11,9 @@ import { AlertDialog } from "@/components/feedback/alert-dialog";
 import { KeyValueRow } from "@/components/lists/list";
 import { useStack } from "@/components/prototype/stack-navigator";
 import { PURCHASES, USER, currency } from "@/data/crane";
+import { PunchNote, roundsNoteTitle } from "@/components/punch-cards/punch-card-parts";
+import { punchForRounds } from "@/data/punch-card-use";
+import { useGolferPunchCards } from "@/screens/profile/punch-cards-store";
 import { useBookings } from "./bookings-store";
 
 /** Tee Time Details — date, course, players with their rates, total, and cancel rules. */
@@ -23,6 +26,7 @@ export const TeeTimeDetailsScreen = ({ id = "b-2" }: { id?: string }) => {
     const past = b.status === "past";
     const rate = past ? 34 : 53;
     const [confirm, setConfirm] = useState(false);
+    const rounds = punchForRounds(useGolferPunchCards().cards);
     const players = [
         { name: `${USER.firstName} ${USER.lastName}`, role: "Booker" as const },
         ...Array.from({ length: b.players - 1 }, () => ({ name: `${USER.firstName} ${USER.lastName}`, role: "Guest" as const })),
@@ -71,6 +75,11 @@ export const TeeTimeDetailsScreen = ({ id = "b-2" }: { id?: string }) => {
                         <KeyValueRow label="Total" value={currency(rate * b.players)} tone="brand" />
                     </Card>
                 </div>
+                {!past && rounds && (
+                    <div className="px-gutter">
+                        <PunchNote title={roundsNoteTitle(rounds.card.name, rounds.item)} detail="Use it when you check in. The pro shop punches it then." />
+                    </div>
+                )}
                 <div className="px-gutter">
                     {past ? (
                         <Notice variant="accent" tone="error">

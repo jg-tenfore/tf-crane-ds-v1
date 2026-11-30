@@ -3,9 +3,13 @@ import { ArrowRight, Check, CheckCircle, Flag01, Lock01, Monitor01, Users01, Sta
 import { Radio as AriaRadio, RadioGroup as AriaRadioGroup, ToggleButton as AriaToggleButton, ToggleButtonGroup as AriaToggleButtonGroup, type Key } from "react-aria-components";
 import { cx } from "@/utils/cx";
 import { PageHeader, SectionHeading, WebPage } from "@/components/web/web-layout";
-import { WebLink } from "@/components/web/web-router";
-import { PAYMENT_CARDS, TODAY, USER } from "@/data/crane";
+import { useWebFrame } from "@/components/web/web-frame";
+import { useWebRouter, WebLink } from "@/components/web/web-router";
+import { currency, PAYMENT_CARDS, TODAY, USER } from "@/data/crane";
+import { punchesLeft, punchForActivity } from "@/data/punch-card-use";
+import { usePunchCards } from "../punch-cards-store";
 import { useWebSession, WebShell } from "../web-shell";
+import { ActivityPunchPanel, PUNCH_CANCEL_POLICY, reservationPath } from "./activity-punch-ui";
 import { addDays, fmtDay, fmtMinutes, IMAGES, OTHER_ACTIVITIES, parseIso, SIM_BAYS, SIM_CLOSE, SIM_SLOTS, simHourlyRate, simIsBooked, toIso } from "./events-data";
 import { AddToCalendar, ConfirmDialog, focusRing, MobileActionBar, money, SideCard, Stepper, SummaryLine, WebButton, type DialogStep } from "./events-ui";
 
@@ -42,6 +46,12 @@ const segBtn = cx(
  */
 export const ActivitiesPage = ({ initialDate = DAYS[1], initialBay = 0, initialStart = null, initialDuration = 90, initialPlayers = 4, initialStep = null }: ActivitiesPageProps) => {
     const { course } = useWebSession();
+    const { navigate } = useWebRouter();
+    const { scrollToTop } = useWebFrame();
+    // Punch cards (Nov 30): one punch per reservation, held when it's booked.
+    const punchCards = usePunchCards();
+    const act = punchForActivity(punchCards.cards);
+    const usePunch = !!act && punchesLeft(act.item) > 0;
     const [date, setDate] = useState(initialDate);
     const [players, setPlayers] = useState(initialPlayers);
     const [duration, setDuration] = useState(initialDuration);
@@ -102,14 +112,21 @@ export const ActivitiesPage = ({ initialDate = DAYS[1], initialBay = 0, initialS
                         <SummaryLine label="Players" value={players} />
                         <SummaryLine label="Time" value={selection ?? <span className="text-quaternary">Pick a start time</span>} />
                     </div>
+                    {act && (
+                        <div className="mt-4">
+                            <ActivityPunchPanel card={act.card} item={act.item} selected={start != null} />
+                        </div>
+                    )}
                     <div className="mt-4 border-t border-secondary pt-4">
-                        <SummaryLine strong label="Total" value={start != null ? money(total) : "—"} />
-                        <p className="mt-1 text-xs text-tertiary">{weekend ? "Weekend rate $65 / hr" : "$45 / hr before 5 PM · $65 / hr after"} · per bay, not per player</p>
+                        <SummaryLine strong label="Total" value={start == null ? "—" : usePunch ? "1 punch" : money(total)} />
+                        <p className="mt-1 text-xs text-tertiary">
+                            {usePunch && start != null ? `${currency(total)} of bay time, covered by your punch card` : `${weekend ? "Weekend rate $65 / hr" : "$45 / hr before 5 PM · $65 / hr after"} · per bay, not per player`}
+                        </p>
                     </div>
                     <WebButton size="lg" fullWidth className="mt-4" isDisabled={start == null} onPress={() => setStep("confirm")}>
-                        Book bay
+                        {usePunch ? "Book with 1 punch" : "Book bay"}
                     </WebButton>
-                    <p className="mt-2.5 text-center text-xs text-tertiary">Free cancellation up to 24 hours before</p>
+                    <p className="mt-2.5 text-center text-xs text-tertiary">{usePunch ? "Cancel 24 hours ahead and the punch comes back" : "Free cancellation up to 24 hours before"}</p>
                 </>
             )}
         </SideCard>
@@ -350,7 +367,7 @@ export const ActivitiesPage = ({ initialDate = DAYS[1], initialBay = 0, initialS
                 <MobileActionBar
                     summary={
                         <>
-                            <p className="text-md font-semibold text-primary tabular-nums">{start != null ? money(total) : "Pick a time"}</p>
+                            <p className="text-md font-semibold text-primary tabular-nums">{start == null ? "Pick a time" : usePunch ? "1 punch" : money(total)}</p>
                             <p className="truncate text-xs text-tertiary">
                                 {bayInfo.name} · {fmtDay(date)}
                                 {selection ? ` · ${selection}` : ""}
@@ -359,7 +376,7 @@ export const ActivitiesPage = ({ initialDate = DAYS[1], initialBay = 0, initialS
                     }
                     action={
                         <WebButton isDisabled={start == null} onPress={() => setStep("confirm")}>
-                            Book bay
+                            {usePunch ? "Book with 1 punch" : "Book bay"}
                         </WebButton>
                     }
                 />
@@ -368,18 +385,35 @@ export const ActivitiesPage = ({ initialDate = DAYS[1], initialBay = 0, initialS
             <ConfirmDialog
                 step={step}
                 onStepChange={setStep}
-                onConfirmed={() => setBooked(true)}
+                onConfirmed={() => {
+                    if (start == null) return;
+                    // Every booking gets its own page: what it holds or paid, the cutoff, and Cancel.
+                    const id = punchCards.book({
+                        bayIndex: bay,
+                        date,
+                        start,
+                        duration,
+                        players,
+                        punches: usePunch ? 1 : 0,
+                        ...(usePunch && act ? { cardId: act.card.id, itemId: act.item.id } : { paid: total }),
+                    });
+                    setBooked(true);
+                    navigate(reservationPath(id));
+                    scrollToTop();
+                }}
                 title="Book simulator bay"
                 subject={{ title: `${bayInfo.name} · ${bayInfo.seating}`, when: `${fmtDay(date)} · ${selection ?? ""}`, image: IMAGES.simLounge }}
                 lines={[
                     { label: "Players", value: players },
                     { label: "Duration", value: DURATIONS.find((d) => d.id === String(duration))!.label },
                     { label: "Booked by", value: `${USER.firstName} ${USER.lastName}` },
+                    ...(usePunch && act ? [{ label: "Punch card", value: `${act.card.name} · ${punchesLeft(act.item) - 1} of ${act.item.total} left after` }] : []),
                 ]}
-                total={total}
-                mode="pay"
-                policy="Free cancellation up to 24 hours before your start time."
-                confirmLabel={`Pay ${money(total)}`}
+                total={usePunch ? 0 : total}
+                mode={usePunch ? "free" : "pay"}
+                totalValue={usePunch ? "1 punch" : undefined}
+                policy={usePunch ? PUNCH_CANCEL_POLICY : "Free cancellation up to 24 hours before your start time."}
+                confirmLabel={usePunch ? "Book with 1 punch" : `Pay ${money(total)}`}
                 done={{ title: "Bay booked", body: `Check in at the Simulator Lounge 10 minutes early. Receipt sent to ${USER.email} (${PAYMENT_CARDS[0].brand} •••• ${PAYMENT_CARDS[0].last4}).` }}
             />
         </WebShell>

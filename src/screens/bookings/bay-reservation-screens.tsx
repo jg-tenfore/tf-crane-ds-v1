@@ -1,0 +1,293 @@
+import { useState } from "react";
+import { Calendar, CheckCircle, CreditCard02, Monitor03, Ticket01 } from "@untitledui/icons";
+import { Button } from "@/components/base/button";
+import { Card, IconTile, Section } from "@/components/base/card";
+import { Screen } from "@/components/device/screen";
+import { Notice } from "@/components/feedback/notice";
+import { useToast } from "@/components/feedback/toast";
+import { KeyValueRow } from "@/components/lists/list";
+import { NavigationBar } from "@/components/navigation/navigation-bar";
+import { BottomSheet } from "@/components/overlays/bottom-sheet";
+import { PunchDots } from "@/components/punch-cards/punch-card-parts";
+import { useAppShell } from "@/components/prototype/app-shell";
+import { useStack } from "@/components/prototype/stack-navigator";
+import { APP_PAY_CARD, BAY_BOOKINGS, dayLabel, durationLabel, longDayLabel, startsAt, timeLabel, timeRange } from "@/data/activity-bookings";
+import { TODAY, currency, type Booking } from "@/data/crane";
+import { PUNCH_CANCEL_CUTOFF_HOURS, punchForActivity, punchReturnedOnCancel, punchesLeft } from "@/data/punch-card-use";
+import { useGolferPunchCards } from "@/screens/profile/punch-cards-store";
+import { useBookings } from "./bookings-store";
+
+const HOUR = 3_600_000;
+
+/** "Sun, Oct 11 at 6:00 PM": the last moment to cancel and get the punch (or money) back. */
+export const cutoffLabel = (start: Date) => {
+    const c = new Date(start.getTime() - PUNCH_CANCEL_CUTOFF_HOURS * HOUR);
+    return `${dayLabel(c)} at ${timeLabel(c)}`;
+};
+
+/** "7 hours", "2 days". */
+const untilLabel = (start: Date, now: Date) => {
+    const h = Math.max(1, Math.round((start.getTime() - now.getTime()) / HOUR));
+    return h < 48 ? `${h} ${h === 1 ? "hour" : "hours"}` : `${Math.round(h / 24)} days`;
+};
+
+/** The cancel rule for a reservation, said the way it applies right now. */
+export const CancelPolicyNotice = ({ booking, now = TODAY }: { booking: Booking; now?: Date }) => {
+    const start = startsAt(booking);
+    const a = booking.activity;
+    const early = punchReturnedOnCancel(start, now);
+    if (a && a.punches > 0) {
+        return early ? (
+            <Notice tone="info" title="Cancel by the day before">
+                Cancel by {cutoffLabel(start)} and your punch comes back. Later, or a no-show, uses it.
+            </Notice>
+        ) : (
+            <Notice tone="warning" title="Inside 24 hours">
+                It starts in {untilLabel(start, now)}. Cancelling now, or not showing up, uses your punch.
+            </Notice>
+        );
+    }
+    return early ? (
+        <Notice tone="info" title="Cancel by the day before">
+            Cancel by {cutoffLabel(start)} for a full refund.
+        </Notice>
+    ) : (
+        <Notice tone="warning" title="Inside 24 hours">
+            It starts in {untilLabel(start, now)}. Cancelling now isn't refunded.
+        </Notice>
+    );
+};
+
+const DetailsCard = ({ booking }: { booking: Booking }) => {
+    const a = booking.activity!;
+    return (
+        <Card className="py-1">
+            <KeyValueRow label="Bay" value={a.bay} />
+            <KeyValueRow label="Length" value={durationLabel(a.minutes)} />
+            <KeyValueRow label="Players" value={booking.players} />
+            <KeyValueRow label="Course" value={booking.course.shortName} />
+        </Card>
+    );
+};
+
+/** Punch held (with the card's dots) or paid by card. */
+const PaymentCard = ({ booking }: { booking: Booking }) => {
+    const a = booking.activity!;
+    const { cards } = useGolferPunchCards();
+    const match = punchForActivity(cards);
+    if (a.punches > 0) {
+        return (
+            <Card className="space-y-3">
+                <div className="flex items-center gap-3">
+                    <IconTile icon={Ticket01} shape="circle" />
+                    <div className="min-w-0 flex-1">
+                        <div className="text-ios-headline text-primary">
+                            {a.punches} {a.punches === 1 ? "punch" : "punches"} held
+                        </div>
+                        <div className="text-ios-footnote text-tertiary">{a.cardName} · used when you play</div>
+                    </div>
+                    <div className="text-ios-headline text-primary tabular-nums">{currency(0)}</div>
+                </div>
+                {match && <PunchDots item={match.item} size="sm" />}
+            </Card>
+        );
+    }
+    return (
+        <Card className="flex items-center gap-3">
+            <IconTile icon={CreditCard02} shape="circle" tone="gray" />
+            <div className="flex-1">
+                <div className="text-ios-headline text-primary">
+                    {APP_PAY_CARD.brand} •••• {APP_PAY_CARD.last4}
+                </div>
+                <div className="text-ios-footnote text-tertiary">Paid</div>
+            </div>
+            <div className="text-ios-headline text-primary tabular-nums">{currency(a.paid ?? 0)}</div>
+        </Card>
+    );
+};
+
+const findBooking = (bookings: Booking[], id?: string) => bookings.find((b) => b.id === id && b.activity) ?? BAY_BOOKINGS.find((b) => b.id === id) ?? BAY_BOOKINGS[0];
+
+/* ---------- Confirmation ---------- */
+
+export interface BayBookedScreenProps {
+    id?: string;
+    /** The reservation just made (passed by Book a Bay). */
+    booking?: Booking;
+}
+
+/** Bay reserved — the confirmation after Book a Bay: the held punch (or payment) and the cancel rule. */
+export const BayBookedScreen = ({ id, booking: passed }: BayBookedScreenProps) => {
+    const stack = useStack();
+    const shell = useAppShell();
+    const { bookings } = useBookings();
+    const b = passed ?? findBooking(bookings, id);
+    const start = startsAt(b);
+    const a = b.activity!;
+
+    return (
+        <Screen
+            nav={<NavigationBar title="Reserved" titleAlign="center" />}
+            footer={
+                <div className="flex gap-3">
+                    <Button color="tinted" size="lg" onPress={() => shell.setTab("bookings")} className="flex-1">
+                        View in Bookings
+                    </Button>
+                    <Button size="lg" onPress={stack.popToRoot} className="w-[120px]">
+                        Done
+                    </Button>
+                </div>
+            }
+        >
+            <div className="flex flex-col items-center px-gutter pt-6 pb-5 text-center">
+                <CheckCircle className="size-12 fill-fg-brand-primary text-white" aria-hidden="true" />
+                <h2 className="mt-2 text-ios-title2 text-primary">Bay reserved</h2>
+                <p className="text-ios-subheadline text-tertiary">
+                    {a.name} · {a.bay}
+                </p>
+                <p className="text-ios-headline text-brand-secondary">
+                    {dayLabel(start)} · {timeRange(start, a.minutes)}
+                </p>
+            </div>
+            <div className="space-y-6">
+                <Section title="Payment">
+                    <PaymentCard booking={b} />
+                </Section>
+                <div className="px-gutter">
+                    <CancelPolicyNotice booking={b} />
+                </div>
+                <Section title="Details">
+                    <DetailsCard booking={b} />
+                </Section>
+            </div>
+        </Screen>
+    );
+};
+
+/* ---------- Bookings › reservation ---------- */
+
+export interface BayDetailsScreenProps {
+    id?: string;
+    /** Pretend it's this time (stories: inside the 24-hour cutoff). Defaults to the prototype's today. */
+    now?: Date;
+    /** Open the cancel sheet (stories). */
+    initialCancel?: boolean;
+}
+
+/** Bay Reservation — date and time, the punch it holds, the cancel rule, and Cancel. */
+export const BayDetailsScreen = ({ id = "b-3", now = TODAY, initialCancel = false }: BayDetailsScreenProps) => {
+    const stack = useStack();
+    const { bookings } = useBookings();
+    // Snapshot on mount so the screen doesn't change under the pop animation after a cancel.
+    const [b] = useState(() => findBooking(bookings, id));
+    const [cancel, setCancel] = useState(initialCancel);
+    const start = startsAt(b);
+    const a = b.activity!;
+
+    return (
+        <Screen nav={<NavigationBar backLabel="Back" onBack={stack.pop} title="Bay Reservation" titleTone="brand" />}>
+            <div className="space-y-6 pt-4">
+                <Section title="Date & Time" icon={Calendar}>
+                    <Card>
+                        <div className="text-ios-headline text-primary">{longDayLabel(start)}</div>
+                        <div className="text-ios-title2 text-brand-secondary">{timeRange(start, a.minutes)}</div>
+                    </Card>
+                </Section>
+                <Section title={`${a.name} · ${a.bay}`} icon={Monitor03}>
+                    <DetailsCard booking={b} />
+                </Section>
+                <Section title="Payment" icon={Ticket01}>
+                    <PaymentCard booking={b} />
+                </Section>
+                <div className="space-y-3 px-gutter">
+                    <CancelPolicyNotice booking={b} now={now} />
+                    <Button color="outline" size="lg" fullWidth className="text-error-primary" onPress={() => setCancel(true)}>
+                        Cancel Reservation
+                    </Button>
+                </div>
+            </div>
+            <CancelBaySheet booking={b} now={now} isOpen={cancel} onOpenChange={setCancel} onCancelled={stack.pop} />
+        </Screen>
+    );
+};
+
+/* ---------- Cancel sheet ---------- */
+
+export interface CancelBaySheetProps {
+    booking: Booking;
+    now?: Date;
+    isOpen: boolean;
+    onOpenChange: (open: boolean) => void;
+    onCancelled?: () => void;
+}
+
+/** Cancel a bay reservation: before the cutoff the punch comes back; after it, the punch is used. */
+export const CancelBaySheet = ({ booking: b, now = TODAY, isOpen, onOpenChange, onCancelled }: CancelBaySheetProps) => {
+    const store = useGolferPunchCards();
+    const { cancelBooking } = useBookings();
+    const toast = useToast();
+    const start = startsAt(b);
+    const a = b.activity!;
+    const early = punchReturnedOnCancel(start, now);
+    const match = punchForActivity(store.cards);
+    const punch = a.punches > 0;
+    const leftAfter = match ? punchesLeft(match.item) + (early ? a.punches : 0) : 0;
+    const n = a.punches === 1 ? "punch" : `${a.punches} punches`;
+
+    const confirm = () => {
+        if (punch && match) (early ? store.release : store.spend)(match.item.id, a.punches);
+        cancelBooking(b.id);
+        onOpenChange(false);
+        toast.show({ title: punch ? (early ? "Cancelled · punch returned" : "Cancelled · punch used") : "Reservation cancelled", icon: Ticket01 });
+        onCancelled?.();
+    };
+
+    return (
+        <BottomSheet
+            isOpen={isOpen}
+            onOpenChange={onOpenChange}
+            title="Cancel reservation?"
+            detent="medium"
+            footer={
+                <div className="flex gap-3">
+                    <Button color="outline" size="lg" onPress={() => onOpenChange(false)} className="flex-1">
+                        Keep It
+                    </Button>
+                    <Button color="destructive" size="lg" onPress={confirm} className="flex-1">
+                        Cancel Reservation
+                    </Button>
+                </div>
+            }
+        >
+            <div className="space-y-4 px-5 py-4">
+                <div>
+                    <div className="text-ios-headline text-primary">
+                        {a.name} · {a.bay}
+                    </div>
+                    <div className="text-ios-subheadline text-tertiary">
+                        {dayLabel(start)} · {timeRange(start, a.minutes)}
+                    </div>
+                </div>
+                {punch ? (
+                    early ? (
+                        <Notice tone="success" title={`Your ${n} ${a.punches === 1 ? "comes" : "come"} back`}>
+                            It's more than 24 hours away. {a.cardName} will have {leftAfter} of {match?.item.total ?? 0} left.
+                        </Notice>
+                    ) : (
+                        <Notice tone="warning" title={`Your ${n} will be used`}>
+                            It starts in {untilLabel(start, now)}, inside the 24-hour cutoff. {a.cardName} stays at {leftAfter} left.
+                        </Notice>
+                    )
+                ) : early ? (
+                    <Notice tone="success" title="Full refund">
+                        {currency(a.paid ?? 0)} goes back to your {APP_PAY_CARD.brand} •••• {APP_PAY_CARD.last4}.
+                    </Notice>
+                ) : (
+                    <Notice tone="warning" title="No refund">
+                        It starts in {untilLabel(start, now)}, inside the 24-hour cutoff.
+                    </Notice>
+                )}
+            </div>
+        </BottomSheet>
+    );
+};
