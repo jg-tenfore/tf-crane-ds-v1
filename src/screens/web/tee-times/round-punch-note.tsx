@@ -3,6 +3,7 @@ import { cx } from "@/utils/cx";
 import { WebLink } from "@/components/web/web-router";
 import { punchesLeft, punchForRounds } from "@/data/punch-card-use";
 import { usePunchCards } from "../punch-cards-store";
+import { RegisterCodeCompact } from "../punch-code-ui";
 import { focusRing } from "./tee-times-ui";
 
 /**
@@ -13,22 +14,26 @@ import { focusRing } from "./tee-times-ui";
  * - `banner`: the tee sheet and My Rounds.
  * - `inline`: checkout's summary and the confirmation's payment details.
  */
-export const RoundPunchNote = ({ variant = "banner", className }: { variant?: "banner" | "inline"; className?: string }) => {
+export const RoundPunchNote = ({ variant = "banner", withCode, className }: { variant?: "banner" | "inline"; /** Inline only: the card's register code for check-in (confirmation). */ withCode?: boolean; className?: string }) => {
     const match = punchForRounds(usePunchCards().cards);
     if (!match) return null;
     const { card, item } = match;
     const left = `${punchesLeft(item)} of ${item.total} rounds left`;
 
     if (variant === "inline") {
+        const n = punchesLeft(item);
         return (
-            <div className={cx("flex items-start gap-2.5 rounded-lg bg-success-primary px-3.5 py-3", className)}>
-                <Ticket01 className="mt-0.5 size-5 shrink-0 text-fg-success-secondary" aria-hidden="true" />
-                <div className="min-w-0 text-sm">
-                    <p className="font-semibold text-success-primary">Use your punch card at check-in</p>
-                    <p className="text-tertiary">
-                        {card.name} · {left}. The pro shop takes the punch when you check in. Nothing is used online.
-                    </p>
+            <div className={cx("flex flex-col gap-3 rounded-lg bg-success-primary px-3.5 py-3", className)}>
+                <div className="flex items-start gap-2.5">
+                    <Ticket01 className="mt-0.5 size-5 shrink-0 text-fg-success-secondary" aria-hidden="true" />
+                    <div className="min-w-0 text-sm">
+                        <p className="font-semibold text-success-primary">Use your punch card at check-in</p>
+                        <p className="text-tertiary">
+                            {card.name} · {left}, {n - 1} after this round. The pro shop takes the punch when you check in. Nothing is used online.
+                        </p>
+                    </div>
                 </div>
+                {withCode && <RegisterCodeCompact card={card} caption={`Show this when you check in. The pro shop punches 1 round. ${left}.`} />}
             </div>
         );
     }

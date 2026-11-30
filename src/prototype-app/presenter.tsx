@@ -51,6 +51,13 @@ const SCREEN_GROUPS: { label: string; items: [string, string][] }[] = [
             ["Bay Reservation · before cutoff", "#/bookings/bay-details:b-3"],
             ["Bay Reservation · inside 24 hours", "#/bookings/bay-details:late"],
             ["Punch Cards · held punches", "#/profile/punch-cards"],
+            ["Punch Card · Golf & Range (code + history)", "#/profile/punch-cards/punch-card:pc-golf-range"],
+            ["Punch Card · Simulator", "#/profile/punch-cards/punch-card:pc-sim"],
+            ["Punch Card · Show code", "#/profile/punch-cards/punch-card:pc-golf-range-code"],
+            ["Punch receipt (from History)", "#/profile/punch-cards/punch-card:pc-golf-range/punch-receipt:SG-100470"],
+            ["Order complete · paid + punch, code", "#/home/order-complete:mixed"],
+            ["Book a Bay · punch off, pay", "#/home/book-bay:pay"],
+            ["Book a Bay · punch off, review", "#/home/book-bay:pay-review"],
         ],
     },
     {

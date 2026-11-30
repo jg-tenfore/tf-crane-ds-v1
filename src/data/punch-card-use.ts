@@ -120,3 +120,82 @@ export const punchesForLine = (item: PunchItem, qty: number) => Math.min(qty, pu
 
 /** Can this activity reservation still be cancelled with the punch returned? */
 export const punchReturnedOnCancel = (startsAt: Date, now: Date = TODAY) => startsAt.getTime() - now.getTime() >= PUNCH_CANCEL_CUTOFF_HOURS * 3_600_000;
+
+/* ------------------------------------------------------------------ */
+/* At the register: the card's code, and its history (Nov 30 follow-up) */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The 12-digit code the register scans or the cashier types in: "49" + the card number padded to
+ * 9 digits, plus a UPC-A check digit (see src/components/gift-cards/upc-barcode.tsx). The QR code
+ * carries the same digits, so either one finds the card.
+ */
+export const punchRegisterCode = (card: GolferPunchCard) => {
+    const d11 = `49${card.number.padStart(9, "0")}`;
+    const digits = d11.split("").map(Number);
+    const odd = digits.filter((_, i) => i % 2 === 0).reduce((a, b) => a + b, 0);
+    const even = digits.filter((_, i) => i % 2 === 1).reduce((a, b) => a + b, 0);
+    return d11 + ((10 - ((odd * 3 + even) % 10)) % 10);
+};
+
+/** "4900 0019 5813": grouped in fours for typing into the register. */
+export const formatRegisterCode = (code: string) => code.replace(/(\d{4})(?=\d)/g, "$1 ");
+
+/** What the QR code holds: the same digits as the barcode. */
+export const punchQrValue = (card: GolferPunchCard) => punchRegisterCode(card);
+
+export type PunchActivityKind = "bought" | "used" | "redeemed" | "held" | "returned";
+
+/** One line in a card's history. Newest first in PUNCH_HISTORY. */
+export interface PunchActivity {
+    id: string;
+    cardId: string;
+    /** The card item it touched (omit for "bought"). */
+    itemId?: string;
+    kind: PunchActivityKind;
+    /** "Large Range Bucket", "Round at check-in", "Simulator bay". */
+    title: string;
+    /** "Picked up at the Pro Shop", "Sagamore Spring · 7:40 AM tee time". */
+    detail: string;
+    date: Date;
+    /** Punches taken (+) or given back (−); 0 for "bought". */
+    punches: number;
+    /** Left on that item afterwards, e.g. 17 (of the item's total). */
+    leftAfter?: number;
+    /** An order number or booking id the line links to. */
+    ref?: string;
+}
+
+const day = (m: number, d: number) => new Date(2026, m - 1, d);
+
+/**
+ * The sample golfer's history, consistent with GOLFER_PUNCH_CARDS: rounds 3 used (17 of 20 left),
+ * buckets 2 used (8 of 10 left), simulator 5 used + 1 held (2 left), and one punch returned from a
+ * bay cancelled in time (held Sep 26, returned Sep 28).
+ */
+export const PUNCH_HISTORY: PunchActivity[] = [
+    { id: "ph-12", cardId: "pc-sim", itemId: "pi-sim", kind: "held", title: "Simulator bay", detail: "Held for Mon, Oct 12 · returned if cancelled 24 hours ahead", date: day(10, 7), punches: 1, leftAfter: 2 },
+    { id: "ph-11", cardId: "pc-golf-range", itemId: "pi-rounds", kind: "redeemed", title: "Round at check-in", detail: "Sagamore Spring · 8:10 AM tee time", date: day(10, 3), punches: 1, leftAfter: 17 },
+    { id: "ph-10", cardId: "pc-sim", itemId: "pi-sim", kind: "used", title: "Simulator bay", detail: "Bay 1 · 1 hr", date: day(10, 1), punches: 1, leftAfter: 3 },
+    { id: "ph-09", cardId: "pc-sim", itemId: "pi-sim", kind: "returned", title: "Simulator bay cancelled", detail: "Cancelled 2 days ahead · punch returned", date: day(9, 28), punches: -1, leftAfter: 4 },
+    { id: "ph-08b", cardId: "pc-sim", itemId: "pi-sim", kind: "held", title: "Simulator bay", detail: "Held for Wed, Sep 30", date: day(9, 26), punches: 1, leftAfter: 3 },
+    { id: "ph-08", cardId: "pc-golf-range", itemId: "pi-bucket", kind: "used", title: "Large Range Bucket", detail: "Picked up at the Pro Shop", date: day(9, 26), punches: 1, leftAfter: 8, ref: "SG-100470" },
+    { id: "ph-07", cardId: "pc-sim", itemId: "pi-sim", kind: "used", title: "Simulator bay", detail: "Bay 3 · 90 min", date: day(9, 24), punches: 1, leftAfter: 4 },
+    { id: "ph-06", cardId: "pc-golf-range", itemId: "pi-rounds", kind: "redeemed", title: "Round at check-in", detail: "Sagamore Spring · 7:40 AM tee time", date: day(9, 19), punches: 1, leftAfter: 18 },
+    { id: "ph-05", cardId: "pc-sim", itemId: "pi-sim", kind: "used", title: "Simulator bay", detail: "Bay 2 · 1 hr", date: day(9, 17), punches: 1, leftAfter: 5 },
+    { id: "ph-04", cardId: "pc-sim", itemId: "pi-sim", kind: "used", title: "Simulator bay", detail: "Bay 1 · 2 hr", date: day(9, 10), punches: 1, leftAfter: 6 },
+    { id: "ph-03", cardId: "pc-golf-range", itemId: "pi-bucket", kind: "used", title: "Large Range Bucket", detail: "Picked up at the Pro Shop", date: day(9, 5), punches: 1, leftAfter: 9, ref: "SG-100455" },
+    { id: "ph-02", cardId: "pc-golf-range", itemId: "pi-rounds", kind: "redeemed", title: "Round at check-in", detail: "Sagamore Spring · 9:20 AM tee time", date: day(9, 5), punches: 1, leftAfter: 19 },
+    { id: "ph-01b", cardId: "pc-sim", itemId: "pi-sim", kind: "used", title: "Simulator bay", detail: "Bay 4 · 1 hr", date: day(9, 3), punches: 1, leftAfter: 7 },
+    { id: "ph-01a", cardId: "pc-sim", kind: "bought", title: "Simulator Membership", detail: "8 punches · Any activity", date: day(9, 1), punches: 0, ref: "SG-100402" },
+    { id: "ph-01", cardId: "pc-golf-range", kind: "bought", title: "Golf & Range Card", detail: "20 rounds + 10 Large Range Buckets", date: day(8, 19), punches: 0, ref: "SG-100401" },
+];
+
+/** A card's history, newest first. */
+export const punchHistoryFor = (cardId: string, history: PunchActivity[] = PUNCH_HISTORY) => history.filter((h) => h.cardId === cardId);
+
+/** Where a punch happened, in the words the history uses (matches Fox). */
+export const punchWhere = (h: PunchActivity) =>
+    h.ref && h.ref.startsWith("SG-") ? `Online order ${h.ref}` : h.ref ? `Online reservation ${h.ref}` : h.kind === "redeemed" ? "Pro shop check-in" : h.kind === "held" || h.kind === "returned" ? "Online reservation" : h.kind === "bought" ? "Online order" : itemKind(h) === "activity" ? "Bay check-in" : "Pro shop";
+
+const itemKind = (h: PunchActivity) => GOLFER_PUNCH_CARDS.flatMap((c) => c.items).find((i) => i.id === h.itemId)?.kind;

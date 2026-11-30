@@ -56,10 +56,10 @@ export const PunchCardItem = ({ card }: { card: PunchCard }) => {
  * Golfer punch card (Buck's multi-item card): one row of dots per item — used, held by an upcoming
  * reservation, and left — with Buck's wording ("Any round", "Any activity").
  */
-export const GolferPunchCardItem = ({ card }: { card: GolferPunchCard }) => {
+export const GolferPunchCardItem = ({ card, onPress }: { card: GolferPunchCard; onPress?: () => void }) => {
     const remaining = card.items.some((i) => punchesLeft(i) > 0 || (i.held ?? 0) > 0);
     const status = walletStatus({ expires: card.expires, used: remaining ? 0 : 1, total: 1 });
-    return (
+    const item = (
         <ItemCard title={card.name} subtitle={`#${card.number} · Expires ${formatDate(card.expires)}`} status={status}>
             <div className="flex flex-col gap-4">
                 {card.items.map((i) => (
@@ -78,8 +78,26 @@ export const GolferPunchCardItem = ({ card }: { card: GolferPunchCard }) => {
                         )}
                     </div>
                 ))}
+                {onPress && (
+                    <span className="flex items-center justify-between border-t border-secondary pt-3 text-ios-subheadline font-semibold text-brand-secondary">
+                        Code for the register and history
+                        <ChevronRight className="size-5" aria-hidden="true" />
+                    </span>
+                )}
             </div>
         </ItemCard>
+    );
+    if (!onPress) return item;
+    // The whole card opens the detail: a full-size button sits over it (headings can't go inside a button).
+    return (
+        <div className="relative">
+            {item}
+            <AriaButton
+                aria-label={`Open ${card.name}`}
+                onPress={onPress}
+                className="absolute inset-0 cursor-pointer rounded-ios-card outline-none transition duration-100 ease-linear data-[focus-visible]:ring-4 data-[focus-visible]:ring-brand-300/60 data-[pressed]:bg-black/[0.04] dark:data-[pressed]:bg-white/[0.06]"
+            />
+        </div>
     );
 };
 

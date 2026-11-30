@@ -265,7 +265,7 @@ export const CheckoutPage = ({
                 promo,
                 ...(punch.list.length > 0 && { punches: punch.list }),
             });
-            punch.spendAll();
+            punch.spendAll(id);
             cart.clear();
             go(`/order/${id}`);
         }, 700);

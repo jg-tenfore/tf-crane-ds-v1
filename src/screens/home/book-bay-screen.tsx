@@ -3,6 +3,7 @@ import type { Key } from "react-aria-components";
 import { ToggleButton as AriaToggleButton, ToggleButtonGroup as AriaToggleButtonGroup } from "react-aria-components";
 import { ArrowLeft, ArrowRight, CreditCard02, Lock01, Ticket01 } from "@untitledui/icons";
 import { Button } from "@/components/base/button";
+import { Switch } from "@/components/base/switch";
 import { Card, IconTile } from "@/components/base/card";
 import { SegmentedControl } from "@/components/base/segmented-control";
 import { Screen } from "@/components/device/screen";
@@ -69,8 +70,34 @@ const TimeGrid = ({ times, value, onChange }: { times: { id: string; taken: bool
     </AriaToggleButtonGroup>
 );
 
-/** Top panel: the golfer's activity punches as dots, and the reservations already holding one. */
-const PunchPanel = ({ cards, pending, onBuy }: { cards: GolferPunchCard[]; pending: number; onBuy: () => void }) => {
+/** "You still have 2 punches that cover this bay. Paying by card keeps them for another booking." (Fox copy) */
+const keepCopy = (left: number) => `You still have ${left} ${left === 1 ? "punch" : "punches"} that cover this bay. Paying by card keeps ${left === 1 ? "it" : "them"} for another booking.`;
+
+/** "Use a punch" switch row (shown while punches remain). */
+const UsePunchRow = ({ punchOn, onChange, detail }: { punchOn: boolean; onChange: (on: boolean) => void; detail: string }) => (
+    <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+            <div className="text-ios-headline text-primary">Use a punch</div>
+            <div className="text-ios-footnote text-tertiary">{detail}</div>
+        </div>
+        <Switch aria-label="Use a punch" isSelected={punchOn} onChange={onChange} />
+    </div>
+);
+
+/** Top panel: the golfer's activity punches as dots, the "Use a punch" switch, and the reservations already holding one. */
+const PunchPanel = ({
+    cards,
+    pending,
+    onBuy,
+    punchOn,
+    onPunchChange,
+}: {
+    cards: GolferPunchCard[];
+    pending: number;
+    onBuy: () => void;
+    punchOn: boolean;
+    onPunchChange: (on: boolean) => void;
+}) => {
     const match = punchForActivity(cards);
     const { bookings } = useBookings();
     if (!match) return null;
@@ -89,6 +116,16 @@ const PunchPanel = ({ cards, pending, onBuy }: { cards: GolferPunchCard[]; pendi
                     {left === 0 && <span className="text-ios-subheadline font-semibold text-error-primary">None left</span>}
                 </div>
                 <PunchDots item={match.item} pending={pending} />
+                {left > 0 && (
+                    <div className="space-y-2 border-t border-secondary pt-3">
+                        <UsePunchRow
+                            punchOn={punchOn}
+                            onChange={onPunchChange}
+                            detail={punchOn ? `${left - pending} of ${match.item.total} left after this booking` : `Pay by card · ${left} of ${match.item.total} left`}
+                        />
+                        {!punchOn && <p className="text-ios-footnote text-tertiary">{keepCopy(left)}</p>}
+                    </div>
+                )}
                 {holding.length > 0 && (
                     <div className="border-t border-secondary pt-2.5">
                         <div className="text-ios-footnote font-semibold tracking-[0.06em] text-tertiary uppercase">Holding a punch</div>
@@ -123,13 +160,15 @@ export interface BookBayScreenProps {
     initialDuration?: (typeof BAY_DURATIONS)[number];
     /** Open the review sheet straight away (stories / deep links). */
     initialReview?: boolean;
+    /** Start with "Use a punch" off (pay by card while punches remain). */
+    initialUsePunch?: boolean;
 }
 
 /**
  * Book a Bay — simulator bays from Home › Activities: date, players, length, bay and start time.
  * One punch holds the reservation, whatever its length; with none left the bay is paid for.
  */
-export const BookBayScreen = ({ cards: cardsProp, initialDuration = 60, initialReview = false }: BookBayScreenProps) => {
+export const BookBayScreen = ({ cards: cardsProp, initialDuration = 60, initialReview = false, initialUsePunch = true }: BookBayScreenProps) => {
     const stack = useStack();
     const store = useGolferPunchCards();
     const cart = useAppCart();
@@ -147,11 +186,13 @@ export const BookBayScreen = ({ cards: cardsProp, initialDuration = 60, initialR
     const chosen = time ? (times.find((t) => t.id === time && !t.taken)?.id ?? "") : ([...times.slice(6), ...times].find((t) => !t.taken)?.id ?? "");
     const [review, setReview] = useState(initialReview);
     const [reserving, setReserving] = useState(false);
+    const [punchOn, setPunchOn] = useState(initialUsePunch);
 
     const match = punchForActivity(cards);
     const left = match ? punchesLeft(match.item) : 0;
     const need = match ? punchesForActivity(match.item, minutes) : 0;
-    const usePunch = !!match && left >= need;
+    const canPunch = !!match && left >= need;
+    const usePunch = canPunch && punchOn;
     const price = bayPrice(minutes);
     const date = new Date(`${day}T12:00:00`);
     const assignedBay = bay === "Any bay" ? (BAYS.find((b) => !bayTimeTaken(day, b, chosen)) ?? "Bay 1") : bay;
@@ -165,7 +206,7 @@ export const BookBayScreen = ({ cards: cardsProp, initialDuration = 60, initialR
     const reserve = () => {
         setReserving(true);
         window.setTimeout(() => {
-            if (usePunch && match) store.hold(match.item.id, need);
+            const bookingNote = { title: "Simulator bay", detail: `Held for ${dayLabel(date)} · ${chosen} · ${assignedBay}` };
             const booking = addBooking({
                 course,
                 date,
@@ -182,6 +223,7 @@ export const BookBayScreen = ({ cards: cardsProp, initialDuration = 60, initialR
                     paid: usePunch ? undefined : price,
                 },
             });
+            if (usePunch && match) store.hold(match.item.id, need, { ...bookingNote, ref: booking.id });
             setReserving(false);
             setReview(false);
             stack.replace("bay-booked", { id: booking.id, booking });
@@ -210,7 +252,7 @@ export const BookBayScreen = ({ cards: cardsProp, initialDuration = 60, initialR
             }
         >
             <div className="space-y-6 pt-4">
-                <PunchPanel cards={cards} pending={usePunch ? need : 0} onBuy={buy} />
+                <PunchPanel cards={cards} pending={usePunch ? need : 0} onBuy={buy} punchOn={punchOn} onPunchChange={setPunchOn} />
 
                 <div>
                     <Label>Date</Label>
@@ -278,6 +320,16 @@ export const BookBayScreen = ({ cards: cardsProp, initialDuration = 60, initialR
                         <KeyValueRow label="Players" value={players} />
                     </div>
 
+                    {canPunch && match && (
+                        <div className="rounded-ios-control bg-secondary px-4 py-3">
+                            <UsePunchRow
+                                punchOn={punchOn}
+                                onChange={setPunchOn}
+                                detail={punchOn ? `${match.card.name} · ${left - need} of ${match.item.total} left after` : `${match.card.name} · ${left} of ${match.item.total} left`}
+                            />
+                        </div>
+                    )}
+
                     {usePunch && match ? (
                         <div className="space-y-2">
                             <div className="flex items-center gap-3 rounded-ios-control bg-brand-primary_alt px-4 py-3">
@@ -299,7 +351,8 @@ export const BookBayScreen = ({ cards: cardsProp, initialDuration = 60, initialR
                         </div>
                     ) : (
                         <div className="space-y-2">
-                            {match && <Notice tone="warning">No punches left on {match.card.name}. You'll pay for this one.</Notice>}
+                            {match && !canPunch && <Notice tone="warning">No punches left on {match.card.name}. You'll pay for this one.</Notice>}
+                            {canPunch && <p className="px-1 text-ios-footnote text-tertiary">{keepCopy(left)}</p>}
                             <div className="flex items-center gap-3 rounded-ios-control bg-secondary px-4 py-3">
                                 <CreditCard02 className="size-5 shrink-0 text-fg-quaternary" aria-hidden="true" />
                                 <div className="min-w-0 flex-1">
@@ -310,10 +363,16 @@ export const BookBayScreen = ({ cards: cardsProp, initialDuration = 60, initialR
                                 </div>
                                 <div className="text-ios-headline text-primary tabular-nums">{currency(price)}</div>
                             </div>
-                            {match && (
-                                <Button color="plain" size="sm" iconLeading={Ticket01} onPress={buy}>
-                                    Buy more punches
+                            {canPunch ? (
+                                <Button color="plain" size="sm" iconLeading={Ticket01} onPress={() => setPunchOn(true)}>
+                                    Use a punch instead
                                 </Button>
+                            ) : (
+                                match && (
+                                    <Button color="plain" size="sm" iconLeading={Ticket01} onPress={buy}>
+                                        Buy more punches
+                                    </Button>
+                                )
                             )}
                         </div>
                     )}

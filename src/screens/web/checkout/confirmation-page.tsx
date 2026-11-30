@@ -12,6 +12,7 @@ import { useWebSession, WebShell } from "../web-shell";
 import { ARRIVAL, computeGiftTotals, GIFT_ORDER_DATE, giftOrdersIn, itemsLabel, money, ORDER_DATE, paymentLabel } from "./checkout-data";
 import { BrandChip, focusRing, GiftOrderLines, GiftTotalsBlock, OrderLines, TotalsBlock } from "./checkout-ui";
 import { ConfettiBurst } from "./confetti";
+import { RegisterCodeCompact } from "../punch-code-ui";
 import { hasRangeItems, pickupFor, punchesLabel } from "./punch-checkout";
 import { giftCardIdAt, orderById, type PlacedOrder } from "./orders";
 
@@ -172,19 +173,39 @@ export const ConfirmationPage = ({ orderId }: ConfirmationPageProps) => {
                         </div>
                     </Section>
 
+                    {punched.length > 0 && (
+                        <Section title="Punch card" right={<StatusBadge className="text-sm">{punchesLabel(punched.reduce((n, p) => n + p.punches, 0))} used</StatusBadge>}>
+                            <div className="flex flex-col gap-3">
+                                <ul className="flex flex-col divide-y divide-secondary rounded-lg bg-secondary px-4">
+                                    {punched.map((p) => (
+                                        <li key={`${p.productId}-${p.variant}`} className="flex items-center justify-between gap-3 py-3">
+                                            <span className="flex min-w-0 items-center gap-2.5">
+                                                <Ticket01 className="size-5 shrink-0 text-fg-brand-primary" aria-hidden="true" />
+                                                <span className="min-w-0">
+                                                    <span className="block text-md font-semibold text-primary">
+                                                        {p.item.label} · {punchesLabel(p.punches)}
+                                                    </span>
+                                                    <span className="block text-sm text-tertiary">
+                                                        {p.card.name} #{p.card.number}
+                                                    </span>
+                                                </span>
+                                            </span>
+                                            <span className="shrink-0 text-right text-sm text-tertiary">
+                                                <span className="font-semibold text-primary tabular-nums">
+                                                    {p.left - p.punches} of {p.item.total}
+                                                </span>{" "}
+                                                left
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                                <RegisterCodeCompact card={punched[0].card} caption={range ? "Show this at the Pro Shop to pick up your bucket." : "Show this at the Pro Shop counter."} />
+                            </div>
+                        </Section>
+                    )}
+
                     <Section title="Payment details">
                         <TotalsBlock totals={t} totalLabel={order.plan === "installments" ? "Order total" : "Total charged"} pickupLabel={ship ? undefined : `Pickup · ${pickup.place}`} />
-                        {punched.map((p) => (
-                            <div key={`${p.productId}-${p.variant}`} className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-success-primary px-4 py-3">
-                                <span className="flex min-w-0 items-center gap-2.5 text-sm text-secondary">
-                                    <Ticket01 className="size-5 shrink-0 text-fg-success-secondary" aria-hidden="true" />
-                                    <span className="truncate">
-                                        {p.card.name} #{p.card.number} · {punchesLabel(p.punches)} · {p.left - p.punches} of {p.item.total} left
-                                    </span>
-                                </span>
-                                <span className="shrink-0 text-sm font-semibold text-success-primary tabular-nums">−{money(p.credit)}</span>
-                            </div>
-                        ))}
                         {!free && (
                             <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-secondary px-4 py-3">
                                 <span className="flex min-w-0 items-center gap-2.5 text-sm text-secondary">

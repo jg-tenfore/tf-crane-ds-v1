@@ -13,11 +13,13 @@ import { GIFT_ORDER_DAY, giftOrdersIn } from "@/screens/web/checkout/checkout-da
 import { giftCardIdAt, orderById } from "@/screens/web/checkout/orders";
 import { usePunchCards } from "@/screens/web/punch-cards-store";
 import { useWebSession } from "@/screens/web/web-shell";
-import { punchesLeft, type GolferPunchCard } from "@/data/punch-card-use";
+import type { GolferPunchCard } from "@/data/punch-card-use";
 import { cx } from "@/utils/cx";
 import { BALANCE_ACTIVITY } from "./account-data";
 import { AccountLayout } from "./account-layout";
 import { AccountPanel, AccountTitle, EmptyBlock, Flash, LinkButton, WebButton, shortDay, useFlash } from "./account-ui";
+import { RegisterCodeFull } from "@/screens/web/punch-code-ui";
+import { punchCardPath } from "./account-punch-card-screen";
 import { GiftCardTile, GolferPunchCardTile, PunchCardTile, RainCheckTile, SentGiftRow, giftCardStatus, rainCheckStatus } from "./account-wallet-items";
 
 const Dollar = ({ className }: { className?: string }) => (
@@ -127,8 +129,6 @@ const PunchQRDialog = ({ card: pc, onClose }: { card: PunchCard | null; onClose:
     </WebDialog>
 );
 
-/** A golfer card in the QR dialog's shape ("2 of 8 Any activity left"). */
-const qrCardOf = (c: GolferPunchCard): PunchCard => ({ id: c.id, number: c.number, expires: c.expires, items: c.items.map((i) => ({ name: i.label, total: i.total, used: i.total - punchesLeft(i) })) });
 
 /* ---------- Screen ---------- */
 
@@ -211,6 +211,7 @@ export const AccountWalletScreen = ({
     const [due, setDue] = useState(statementBalance);
     const [payOpen, setPayOpen] = useState(defaultPayOpen && statementBalance > 0);
     const [qrCard, setQrCard] = useState<PunchCard | null>(null);
+    const [codeCard, setCodeCard] = useState<GolferPunchCard | null>(null);
     const bought = useBoughtGiftCards(boughtOrderId);
     const session = usePunchCards();
     const golferCards = punchCards ? [] : session.cards;
@@ -288,10 +289,16 @@ export const AccountWalletScreen = ({
                                     key={c.id}
                                     card={c}
                                     reservations={session.reservations}
+                                    href={punchCardPath(c.id)}
                                     action={
-                                        <WebButton size="sm" color="tinted" iconLeading={QrCode01} onPress={() => setQrCard(qrCardOf(c))}>
-                                            Show QR
-                                        </WebButton>
+                                        <>
+                                            <LinkButton href={punchCardPath(c.id)} size="sm" color="outline">
+                                                Details & history
+                                            </LinkButton>
+                                            <WebButton size="sm" color="tinted" iconLeading={QrCode01} onPress={() => setCodeCard(c)}>
+                                                Show QR
+                                            </WebButton>
+                                        </>
                                     }
                                 />
                             ))}
@@ -379,6 +386,21 @@ export const AccountWalletScreen = ({
                 }}
             />
             <PunchQRDialog card={qrCard} onClose={() => setQrCard(null)} />
+            {/* The session's cards: the same register code as the card's page (Nov 30). */}
+            <WebDialog
+                isOpen={!!codeCard}
+                onOpenChange={(o) => !o && setCodeCard(null)}
+                size="sm"
+                title={codeCard ? `${codeCard.name} #${codeCard.number}` : ""}
+                description="Show this at the Pro Shop to use a punch."
+                footer={
+                    <WebButton color="outline" onPress={() => setCodeCard(null)}>
+                        Done
+                    </WebButton>
+                }
+            >
+                {codeCard && <RegisterCodeFull card={codeCard} caption="The Pro Shop can scan it or key it in. It works printed or as a screenshot." />}
+            </WebDialog>
         </AccountLayout>
     );
 };

@@ -12,6 +12,7 @@ import { currency, PAYMENT_CARDS, USER } from "@/data/crane";
 import { punchesLeft, PUNCH_CANCEL_CUTOFF_HOURS } from "@/data/punch-card-use";
 import { beforeCutoff, reservationCutoff, usePunchCards } from "../punch-cards-store";
 import { useWebSession, WebShell } from "../web-shell";
+import { RegisterCodeCompact } from "../punch-code-ui";
 import { PunchDots, reservationTime } from "./activity-punch-ui";
 import { fmtDay, IMAGES, SIM_BAYS } from "./events-data";
 import { AddToCalendar, focusRing } from "./events-ui";
@@ -170,6 +171,7 @@ export const ActivityReservationPage = ({ id, cancelOpen = false }: ActivityRese
                                             {item && <PunchDots item={item} className="mt-3" />}
                                         </div>
                                     </div>
+                                    {card && !cancelled && <RegisterCodeCompact card={card} caption="Show this at the Simulator Lounge when you check in." />}
                                 </div>
                             ) : (
                                 <div className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-secondary px-4 py-3">

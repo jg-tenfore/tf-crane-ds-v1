@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { WebWidth } from "@/components/web/web-frame";
-import { courseById } from "@/data/crane";
-import { GOLFER_PUNCH_CARDS_SIM_EMPTY } from "@/data/punch-card-use";
+import { courseById, TODAY } from "@/data/crane";
+import { GOLFER_PUNCH_CARDS, GOLFER_PUNCH_CARDS_SIM_EMPTY, type PunchActivity } from "@/data/punch-card-use";
+import { punchCardPath } from "@/screens/web/account";
 import { CheckoutPage, PUNCH_BALANCE_CART, PUNCH_BUCKET, PUNCH_ORDER_IDS } from "@/screens/web/checkout";
 import { linesFrom } from "@/screens/web/cart-store";
 import { ActivitiesPage, ActivityReservationPage, reservationPath } from "@/screens/web/events";
-import { SIM_RESERVATION, SIM_RESERVATION_TODAY, type ActivityReservation } from "@/screens/web/punch-cards-store";
+import { SEED_HISTORY, SIM_RESERVATION, SIM_RESERVATION_TODAY, type ActivityReservation } from "@/screens/web/punch-cards-store";
 import { confirmationPath, DAYS, defaultTeeTime, seedPlayers, type Player } from "@/screens/web/tee-times/tee-times-data";
 import { CraneWebRoutes, webRoutes, type WebRoute } from "@/screens/web/web-app";
 import { WebScreen } from "../../crane-web/web-story-kit";
@@ -22,6 +23,7 @@ const meta: Meta = {
                     "**1. Checkout.** A Large Range Bucket is covered automatically: the line shows \"Punch card · 1 punch\" and $0.00, with a switch to save the punch and pay instead. Tax, fees and discounts apply to what's left. At $0 there's no card step and the button says **Complete order**. Range buckets are picked up at the Pro Shop, so their orders are pickup only.\n\n" +
                     "**2. Tee times.** Nothing is redeemed online. The tee sheet, checkout, confirmation and My Rounds remind the golfer they have rounds on a card; the pro shop takes the punch at check-in.\n\n" +
                     "**3. Simulator bays.** **1 punch per reservation, any length** (Justin's Nov 30 rule: a 90-minute booking still uses 1). The punch is held when the bay is booked, so a member can't book more bays than punches. The booking panel shows the punches as dots (used, held, left) and lists the bookings already holding one. With none left, the golfer pays and can buy another card. Cancel at least 24 hours ahead and the punch comes back; later, or a no-show, uses it. Each booking has its own page (`/activities/reservations/<id>`), linked from Account › Activity and the Wallet.\n\n" +
+                    "**5. Follow-up.** Each card has a page (Wallet › Details & history): what's left, the card's fixed register code (UPC-A barcode, QR, 12 digits, Copy; the Pro Shop scans it or keys it in) and its history by month. Receipts, the tee time confirmation and the bay booking page carry a compact code. Bays get a \"Use a punch\" switch while punches remain; off, the bay is paid by card and nothing is held. Every cart, checkout and booking names the card and what's left after.\n\n" +
                     "Every story runs on the app's router, so the buttons click through.",
             },
         },
@@ -44,6 +46,7 @@ const App = ({
     cart,
     punchCards,
     reservations,
+    history,
 }: {
     path: string;
     width?: WebWidth;
@@ -52,8 +55,9 @@ const App = ({
     cart?: [string, string, number][];
     punchCards?: typeof GOLFER_PUNCH_CARDS_SIM_EMPTY;
     reservations?: ActivityReservation[];
+    history?: PunchActivity[];
 }) => (
-    <WebScreen path={path} width={width} dark={dark} cart={cart ? linesFrom(cart) : undefined} punchCards={punchCards} activityReservations={reservations}>
+    <WebScreen path={path} width={width} dark={dark} cart={cart ? linesFrom(cart) : undefined} punchCards={punchCards} activityReservations={reservations} punchHistory={history}>
         <CraneWebRoutes routes={routes} />
     </WebScreen>
 );
@@ -160,7 +164,8 @@ export const MyRounds: Story = {
 
 /* ---------- 3. Simulator bays ---------- */
 
-const bay = (props: { duration?: number; step?: "confirm" }) => withPage("/activities", <ActivitiesPage initialBay={2} initialPlayers={4} initialStart={18 * 60} initialDuration={props.duration ?? 60} initialStep={props.step ?? null} />);
+const bay = (props: { duration?: number; step?: "confirm"; usePunch?: boolean }) =>
+    withPage("/activities", <ActivitiesPage initialBay={2} initialPlayers={4} initialStart={18 * 60} initialDuration={props.duration ?? 60} initialStep={props.step ?? null} initialUsePunch={props.usePunch ?? true} />);
 
 export const BayWithPunches: Story = {
     name: "3a. Bay booking · uses 1 punch",
@@ -237,4 +242,72 @@ export const WalletHeld: Story = {
 export const WalletHeldMobile: Story = {
     name: "4. Wallet · Mobile web",
     render: () => <App path="/account/wallet" width="mobile" />,
+};
+
+/* ---------- 5. Follow-up (Nov 30): punch card page, codes, pay instead ---------- */
+
+const GOLF_RANGE = punchCardPath("pc-golf-range");
+
+export const PunchCardDetail: Story = {
+    name: "5a. Punch card · details & history",
+    parameters: caption("Opened from the Wallet tile. What's left on each item, the card's code for the register (barcode, QR, 12 digits, Copy), and its history by month with −1 / +1 chips and what was left after."),
+    render: () => <App path={GOLF_RANGE} />,
+};
+
+export const PunchCardDetailMobile: Story = {
+    name: "5a. Punch card · Mobile web",
+    render: () => <App path={GOLF_RANGE} width="mobile" />,
+};
+
+export const PunchCardDetailSim: Story = {
+    name: "5b. Punch card · simulator (dots)",
+    parameters: caption("The activity item as dots, the booking holding a punch, and the held / returned lines in the history, linked to their bookings."),
+    render: () => <App path={punchCardPath("pc-sim")} />,
+};
+
+export const PunchCardDetailDark: Story = {
+    name: "5c. Punch card · Dark",
+    render: () => <App path={GOLF_RANGE} dark />,
+};
+
+/** The card after order SG-100530 used a bucket punch: 7 of 10 left, the order on top of the history. */
+const AFTER_ORDER_CARDS = GOLFER_PUNCH_CARDS.map((c) => (c.id === "pc-golf-range" ? { ...c, items: c.items.map((i) => (i.id === "pi-bucket" ? { ...i, used: i.used + 1 } : i)) } : c));
+const AFTER_ORDER_HISTORY: PunchActivity[] = [
+    { id: "ph-new", cardId: "pc-golf-range", itemId: "pi-bucket", kind: "used", title: "Large Range Bucket", detail: `Pro Shop · Order ${PUNCH_ORDER_IDS.balance}`, date: TODAY, punches: 1, leftAfter: 7, ref: PUNCH_ORDER_IDS.balance },
+    ...SEED_HISTORY,
+];
+
+export const PunchCardDetailAfterOrder: Story = {
+    name: "5d. Punch card · after a new order",
+    parameters: caption("Order SG-100530 used a bucket punch: 7 of 10 left, and the order is first in the history with a link to its receipt. Placing an order, booking or cancelling a bay in the session adds lines the same way."),
+    render: () => <App path={GOLF_RANGE} punchCards={AFTER_ORDER_CARDS} history={AFTER_ORDER_HISTORY} />,
+};
+
+export const ReceiptWithCode: Story = {
+    name: "5e. Receipt · punch + code",
+    parameters: caption("The Punch card block on the receipt: Large Range Bucket · 1 punch, 7 of 10 left, and the card's code to pick the bucket up at the Pro Shop."),
+    render: () => <App path={`/order/${PUNCH_ORDER_IDS.free}`} />,
+};
+
+export const TeeTimeConfirmationCode: Story = {
+    name: "5f. Tee time confirmation · code · Mobile web",
+    parameters: caption("Show this when you check in. The pro shop punches 1 round."),
+    render: () => <App path={teeConfirmation} width="mobile" />,
+};
+
+export const BayBookedCode: Story = {
+    name: "5g. Bay booked · code",
+    parameters: caption("The booking page with the card's code for the Simulator Lounge."),
+    render: () => <App path={reservationPath(SIM_RESERVATION.id)} />,
+};
+
+export const BayPunchOff: Story = {
+    name: "5h. Bay booking · punch off (pay)",
+    parameters: caption("\"Use a punch\" switched off while punches remain: the bay is paid by card and nothing is held. \"Use a punch instead\" turns it back on."),
+    render: () => <App path="/activities" routes={bay({ duration: 90, usePunch: false })} />,
+};
+
+export const BayPunchOffConfirm: Story = {
+    name: "5h. Bay booking · punch off · confirm",
+    render: () => <App path="/activities" routes={bay({ duration: 90, usePunch: false, step: "confirm" })} />,
 };

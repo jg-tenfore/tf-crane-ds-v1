@@ -9,6 +9,7 @@ import { KeyValueRow } from "@/components/lists/list";
 import { NavigationBar } from "@/components/navigation/navigation-bar";
 import { BottomSheet } from "@/components/overlays/bottom-sheet";
 import { PunchDots } from "@/components/punch-cards/punch-card-parts";
+import { PunchCodeRow } from "@/components/punch-cards/punch-code";
 import { useAppShell } from "@/components/prototype/app-shell";
 import { useStack } from "@/components/prototype/stack-navigator";
 import { APP_PAY_CARD, BAY_BOOKINGS, dayLabel, durationLabel, longDayLabel, startsAt, timeLabel, timeRange } from "@/data/activity-bookings";
@@ -71,12 +72,13 @@ const DetailsCard = ({ booking }: { booking: Booking }) => {
 };
 
 /** Punch held (with the card's dots) or paid by card. */
-const PaymentCard = ({ booking }: { booking: Booking }) => {
+const PaymentCard = ({ booking, showCode = false }: { booking: Booking; showCode?: boolean }) => {
     const a = booking.activity!;
     const { cards } = useGolferPunchCards();
     const match = punchForActivity(cards);
     if (a.punches > 0) {
         return (
+            <div className="space-y-2.5">
             <Card className="space-y-3">
                 <div className="flex items-center gap-3">
                     <IconTile icon={Ticket01} shape="circle" />
@@ -90,6 +92,16 @@ const PaymentCard = ({ booking }: { booking: Booking }) => {
                 </div>
                 {match && <PunchDots item={match.item} size="sm" />}
             </Card>
+            {match && (
+                <PunchCodeRow
+                    card={match.card}
+                    title="Show this at the front desk"
+                    detail={`${match.card.name} · 1 punch per reservation`}
+                    sheetNote="Show this when you arrive for your bay. The front desk scans it or keys in the code."
+                    initialOpen={showCode}
+                />
+            )}
+            </div>
         );
     }
     return (
@@ -114,10 +126,12 @@ export interface BayBookedScreenProps {
     id?: string;
     /** The reservation just made (passed by Book a Bay). */
     booking?: Booking;
+    /** Open the code sheet (stories). */
+    initialShowCode?: boolean;
 }
 
 /** Bay reserved — the confirmation after Book a Bay: the held punch (or payment) and the cancel rule. */
-export const BayBookedScreen = ({ id, booking: passed }: BayBookedScreenProps) => {
+export const BayBookedScreen = ({ id, booking: passed, initialShowCode = false }: BayBookedScreenProps) => {
     const stack = useStack();
     const shell = useAppShell();
     const { bookings } = useBookings();
@@ -151,7 +165,7 @@ export const BayBookedScreen = ({ id, booking: passed }: BayBookedScreenProps) =
             </div>
             <div className="space-y-6">
                 <Section title="Payment">
-                    <PaymentCard booking={b} />
+                    <PaymentCard booking={b} showCode={initialShowCode} />
                 </Section>
                 <div className="px-gutter">
                     <CancelPolicyNotice booking={b} />
@@ -235,7 +249,12 @@ export const CancelBaySheet = ({ booking: b, now = TODAY, isOpen, onOpenChange, 
     const n = a.punches === 1 ? "punch" : `${a.punches} punches`;
 
     const confirm = () => {
-        if (punch && match) (early ? store.release : store.spend)(match.item.id, a.punches);
+        if (punch && match)
+            (early ? store.release : store.spend)(match.item.id, a.punches, {
+                title: early ? "Simulator bay cancelled" : "Simulator bay cancelled late",
+                detail: early ? `${dayLabel(start)} · cancelled in time · punch returned` : `${dayLabel(start)} · inside 24 hours · punch used`,
+                ref: b.id,
+            });
         cancelBooking(b.id);
         onOpenChange(false);
         toast.show({ title: punch ? (early ? "Cancelled · punch returned" : "Cancelled · punch used") : "Reservation cancelled", icon: Ticket01 });

@@ -98,6 +98,10 @@ const fixture = (id: string): PlacedOrder => {
 
 export const orderById = (id: string): PlacedOrder => ORDERS.get(id) ?? fixture(id);
 
+/** Does this order number open a real receipt (placed this session, or a story fixture)? Older order numbers in a punch card's history don't. */
+export const hasOrder = (id: string) =>
+    ORDERS.has(id) || ["SG-100482", "SG-100483", "SG-100484", ...Object.values(GIFT_ORDER_IDS), ...Object.values(PUNCH_ORDER_IDS)].includes(id);
+
 /**
  * The 12-digit Gift Card ID of an order's nth gift card. The first is the sample id
  * (284716093352); further cards count on from it with a fresh UPC-A check digit.

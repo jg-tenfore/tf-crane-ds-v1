@@ -10,7 +10,7 @@ import { BottomSheet } from "@/components/overlays/bottom-sheet";
 import type { TeeTime } from "@/components/lists/tee-time-card";
 import { PunchNote, roundsNoteTitle } from "@/components/punch-cards/punch-card-parts";
 import { BOOKING_NOTICE, USER, currency, type Course } from "@/data/crane";
-import { punchForRounds } from "@/data/punch-card-use";
+import { punchForRounds, punchesLeft } from "@/data/punch-card-use";
 import { useGolferPunchCards } from "@/screens/profile/punch-cards-store";
 
 const CART_FEE = 26;
@@ -36,7 +36,7 @@ export const ConfigureBookingSheet = ({ teeTime, course, dateLabel, onOpenChange
     const [transport, setTransport] = useState("walking");
     const [reserving, setReserving] = useState(false);
     const rounds = punchForRounds(useGolferPunchCards().cards);
-    const punchNote = rounds && <PunchNote title={roundsNoteTitle(rounds.card.name, rounds.item)} detail="Use it when you check in. Nothing is used now." />;
+    const punchNote = rounds && <PunchNote title={roundsNoteTitle(rounds.card.name, rounds.item)} detail={`Use it when you check in: ${punchesLeft(rounds.item) - 1} of ${rounds.item.total} left after this round. Nothing is used now.`} />;
 
     if (!teeTime) return null;
     const count = Number(players);

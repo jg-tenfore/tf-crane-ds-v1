@@ -326,10 +326,12 @@ export const PunchToggle = ({ punch, itemTitle, price, onChange, className }: { 
         <div className="min-w-0 flex-1">
             <p className={cx("text-sm font-semibold", punch.on ? "text-success-primary" : "text-primary")}>
                 {itemTitle ? `${itemTitle} · ` : ""}
-                {punch.on ? `Punch card · ${punchesLabel(punch.punches)}` : "Paying instead"}
+                {punch.on ? `Punch card · ${punchesLabel(punch.punches)}` : `${punchesLabel(punch.punches)} available`}
             </p>
-            <p className="text-xs text-tertiary @tablet:truncate">
-                {punch.card.name} · {punch.on ? `${punch.left - punch.punches} of ${punch.item.total} left after this` : `${punch.left} of ${punch.item.total} left · you pay ${money(price)}`}
+            <p className="text-xs text-tertiary">
+                {punch.on
+                    ? `${punch.card.name} · ${punch.left - punch.punches} of ${punch.item.total} left after this`
+                    : `You're paying for it instead (${money(price)}). ${punch.left === 1 ? "Your 1 punch stays" : `All ${punch.left} punches stay`} on your ${punch.card.name}.`}
             </p>
         </div>
         <WebSwitch isSelected={punch.on} onChange={onChange} label={`Use punch card${itemTitle ? ` for ${itemTitle}` : ""}`} />

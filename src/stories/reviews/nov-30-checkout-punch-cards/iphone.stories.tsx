@@ -4,9 +4,10 @@ import { ScreenChromeContext } from "@/components/device/screen";
 import { TabBar } from "@/components/navigation/tab-bar";
 import { CRANE_TABS, type CraneTab } from "@/components/prototype/app-shell";
 import { StackNavigator, type Route, type ScreenRegistry } from "@/components/prototype/stack-navigator";
-import { BayDetailsScreen, bayDetailsProps, bookingsScreens } from "@/screens/bookings";
+import { BayBookedScreen, BayDetailsScreen, TeeTimeDetailsScreen, bayDetailsProps, bookingsScreens } from "@/screens/bookings";
 import { CourseInfoSheet, CourseProvider, LocationsDrawer } from "@/screens/chrome";
 import { homeScreens } from "@/screens/home";
+import { PunchCardDetailScreen, profileScreens } from "@/screens/profile";
 import { ProfileStack } from "@/stories/profile-account/profile-story-helpers";
 
 /**
@@ -18,6 +19,10 @@ import { ProfileStack } from "@/stories/profile-account/profile-story-helpers";
  *    completes without a card.
  * 2. **Tee times** — nothing is redeemed in the app. Configure Booking, the Booking Summary and Tee Time
  *    Details say the golfer has rounds on a card to use at check-in.
+ * Follow-up (Nov 30): each card opens a detail screen with its fixed register code (QR, UPC-A barcode and
+ * 12 digits, the same every time) and its history by month; receipts carry a compact code row that
+ * opens Show code; bays get a "Use a punch" switch while punches remain.
+ *
  * 3. **Simulator bays** — Home › Activities › Book a Bay. A punch is held when the bay is reserved (dots:
  *    used, held, this booking, left), 1 punch per reservation of any length. None left → pay instead,
  *    with Buy more punches. Cancelling 24 hours ahead returns the punch; later, or a no-show, uses it.
@@ -100,3 +105,30 @@ export const Wallet: Story = { name: "Wallet · Punch Cards with held punches", 
 export const DarkPunchApplied: Story = { name: "Dark · Punch applied", globals: { theme: "dark" }, render: () => <Home route="cart" id="applied" /> };
 export const DarkBookBay: Story = { name: "Dark · Book with punches", globals: { theme: "dark" }, render: () => <Home route="book-bay" /> };
 export const DarkWallet: Story = { name: "Dark · Punch Cards", globals: { theme: "dark" }, render: () => <ProfileStack route="punch-cards" /> };
+
+/* ---------- Follow-up: codes, history, pay instead ---------- */
+
+/** Profile › Punch Cards › a card, with Back to the wallet. */
+const PunchCard = ({ id, showCode }: { id: string; showCode?: boolean }) => (
+    <StackNavigator
+        screens={{ ...profileScreens, "punch-card": () => <PunchCardDetailScreen id={id} initialShowCode={showCode} /> }}
+        initialRoute="profile"
+        initialStack={["profile", "punch-cards", { name: "punch-card" }]}
+    />
+);
+
+export const PunchCardDetailGolf: Story = { name: "Punch card · Golf & Range (code + history)", render: () => <PunchCard id="pc-golf-range" /> };
+export const PunchCardDetailSim: Story = { name: "Punch card · Simulator", render: () => <PunchCard id="pc-sim" /> };
+export const PunchCardShowCode: Story = { name: "Punch card · Show code (full screen)", render: () => <PunchCard id="pc-golf-range" showCode /> };
+export const DarkPunchCardDetail: Story = { name: "Dark · Punch card detail", globals: { theme: "dark" }, render: () => <PunchCard id="pc-golf-range" /> };
+export const PaymentOrderCompleteCode: Story = { name: "Payment · Order complete with punch and code", render: () => <Home route="order-complete" id="mixed" /> };
+export const BayBookedCode: Story = {
+    name: "Bay · Reserved with code",
+    render: () => <Home route="bay-booked" screens={{ ...homeScreens, "bay-booked": () => <BayBookedScreen id="b-3" initialShowCode /> }} />,
+};
+export const TeeBookingDetailsCode: Story = {
+    name: "Tee time · Booking details with code",
+    render: () => <Bookings route="tee-time-details" screens={{ ...bookingsScreens, "tee-time-details": () => <TeeTimeDetailsScreen id="b-1" initialShowCode /> }} />,
+};
+export const BookBayPunchOff: Story = { name: "Bay · Punch off, pay instead", render: () => <Home route="book-bay" id="pay" /> };
+export const BookBayPunchOffReview: Story = { name: "Bay · Punch off, review and pay", render: () => <Home route="book-bay" id="pay-review" /> };

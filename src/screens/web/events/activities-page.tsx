@@ -9,6 +9,7 @@ import { currency, PAYMENT_CARDS, TODAY, USER } from "@/data/crane";
 import { punchesLeft, punchForActivity } from "@/data/punch-card-use";
 import { usePunchCards } from "../punch-cards-store";
 import { useWebSession, WebShell } from "../web-shell";
+import { WebSwitch } from "../checkout/checkout-ui";
 import { ActivityPunchPanel, PUNCH_CANCEL_POLICY, reservationPath } from "./activity-punch-ui";
 import { addDays, fmtDay, fmtMinutes, IMAGES, OTHER_ACTIVITIES, parseIso, SIM_BAYS, SIM_CLOSE, SIM_SLOTS, simHourlyRate, simIsBooked, toIso } from "./events-data";
 import { AddToCalendar, ConfirmDialog, focusRing, MobileActionBar, money, SideCard, Stepper, SummaryLine, WebButton, type DialogStep } from "./events-ui";
@@ -30,6 +31,8 @@ export interface ActivitiesPageProps {
     initialDuration?: number;
     initialPlayers?: number;
     initialStep?: DialogStep | null;
+    /** Punch cards (Nov 30): start with "Use a punch" off, paying by card while punches remain. */
+    initialUsePunch?: boolean;
 }
 
 const segBtn = cx(
@@ -44,14 +47,16 @@ const segBtn = cx(
  * disabled). Crane simplifies Fox's tap-start-then-end strips to: date → players → duration →
  * bay → start time, with the whole window highlighted. Other activities follow as cards.
  */
-export const ActivitiesPage = ({ initialDate = DAYS[1], initialBay = 0, initialStart = null, initialDuration = 90, initialPlayers = 4, initialStep = null }: ActivitiesPageProps) => {
+export const ActivitiesPage = ({ initialDate = DAYS[1], initialBay = 0, initialStart = null, initialDuration = 90, initialPlayers = 4, initialStep = null, initialUsePunch = true }: ActivitiesPageProps) => {
     const { course } = useWebSession();
     const { navigate } = useWebRouter();
     const { scrollToTop } = useWebFrame();
     // Punch cards (Nov 30): one punch per reservation, held when it's booked.
     const punchCards = usePunchCards();
     const act = punchForActivity(punchCards.cards);
-    const usePunch = !!act && punchesLeft(act.item) > 0;
+    const [punchOn, setPunchOn] = useState(initialUsePunch);
+    const canPunch = !!act && punchesLeft(act.item) > 0;
+    const usePunch = canPunch && punchOn;
     const [date, setDate] = useState(initialDate);
     const [players, setPlayers] = useState(initialPlayers);
     const [duration, setDuration] = useState(initialDuration);
@@ -114,7 +119,7 @@ export const ActivitiesPage = ({ initialDate = DAYS[1], initialBay = 0, initialS
                     </div>
                     {act && (
                         <div className="mt-4">
-                            <ActivityPunchPanel card={act.card} item={act.item} selected={start != null} />
+                            <ActivityPunchPanel card={act.card} item={act.item} selected={start != null} on={punchOn} onChange={setPunchOn} />
                         </div>
                     )}
                     <div className="mt-4 border-t border-secondary pt-4">
@@ -407,7 +412,21 @@ export const ActivitiesPage = ({ initialDate = DAYS[1], initialBay = 0, initialS
                     { label: "Players", value: players },
                     { label: "Duration", value: DURATIONS.find((d) => d.id === String(duration))!.label },
                     { label: "Booked by", value: `${USER.firstName} ${USER.lastName}` },
-                    ...(usePunch && act ? [{ label: "Punch card", value: `${act.card.name} · ${punchesLeft(act.item) - 1} of ${act.item.total} left after` }] : []),
+                    ...(canPunch && act
+                        ? [
+                              {
+                                  label: (
+                                      <span className="flex flex-col">
+                                          <span>Use a punch</span>
+                                          <span className="text-xs text-quaternary">
+                                              {act.card.name} · {usePunch ? `${punchesLeft(act.item) - 1} of ${act.item.total} left after` : `${punchesLeft(act.item)} of ${act.item.total} left`}
+                                          </span>
+                                      </span>
+                                  ),
+                                  value: <WebSwitch isSelected={punchOn} onChange={setPunchOn} label="Use a punch" />,
+                              },
+                          ]
+                        : []),
                 ]}
                 total={usePunch ? 0 : total}
                 mode={usePunch ? "free" : "pay"}

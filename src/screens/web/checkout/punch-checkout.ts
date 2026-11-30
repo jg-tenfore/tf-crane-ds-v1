@@ -67,7 +67,8 @@ export const useCheckoutPunches = (lines: CartLine[]) => {
         list,
         ...sum,
         setOn: (productId: string, on: boolean) => pc.setPayInstead(productId, !on),
-        spendAll: () => list.filter((p) => p.on).forEach((p) => pc.spend(p.item.id, p.punches)),
+        /** Place order: spend the punches that are on, logged against the order number. */
+        spendAll: (ref?: string) => list.filter((p) => p.on).forEach((p) => pc.spend(p.item.id, p.punches, ref)),
     };
 };
 

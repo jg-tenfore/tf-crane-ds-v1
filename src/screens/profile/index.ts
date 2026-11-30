@@ -14,7 +14,10 @@ import { KioskSignInScreen } from "./kiosk-sign-in-screen";
 import { MembershipsScreen } from "./memberships-screen";
 import { PaymentMethodsScreen } from "./payment-methods-screen";
 import { ProfileScreen } from "./profile-screen";
+import { PunchCardDetailScreen, PunchReceiptScreen } from "./punch-card-detail-screen";
 import { PunchCardsScreen } from "./punch-cards-screen";
+import { BayDetailsScreen } from "@/screens/bookings/bay-reservation-screens";
+import { bayDetailsProps } from "@/screens/bookings/bay-details-route";
 import { RainChecksScreen } from "./rain-checks-screen";
 import { WaitlistScreen } from "./waitlist-screen";
 
@@ -35,6 +38,7 @@ export * from "./kiosk-sign-in-screen";
 export * from "./memberships-screen";
 export * from "./payment-methods-screen";
 export * from "./profile-screen";
+export * from "./punch-card-detail-screen";
 export * from "./punch-cards-screen";
 export * from "./punch-cards-store";
 export * from "./rain-checks-screen";
@@ -56,6 +60,10 @@ export const profileScreens: ScreenRegistry = {
     memberships: (p) => createElement(MembershipsScreen, p),
     waitlist: () => createElement(WaitlistScreen),
     "punch-cards": (p) => createElement(PunchCardsScreen, p),
+    /* A card (`punch-card:pc-golf-range`, `punch-card:pc-sim`; add `-code` for Show code), and what its History opens. */
+    "punch-card": (p) => createElement(PunchCardDetailScreen, { id: p.id as string | undefined }),
+    "punch-receipt": (p) => createElement(PunchReceiptScreen, { id: p.id as string | undefined }),
+    "bay-details": (p) => createElement(BayDetailsScreen, bayDetailsProps(p.id as string | undefined)),
     "rain-checks": (p) => createElement(RainChecksScreen, p),
     "gift-cards": (p) => createElement(GiftCardsScreen, p),
     /* Gift cards: buy (`buy-gift-card:review` opens Review and pay), a card's detail (`gift-card:gc-new`), and the confirmation (`gift-card-bought:gift|print|me`). */

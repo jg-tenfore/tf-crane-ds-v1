@@ -5,9 +5,11 @@ import { AccountEventsScreen } from "./account-events-screen";
 import { AccountMembershipsScreen } from "./account-memberships-screen";
 import { AccountMyAccountScreen } from "./account-my-account-screen";
 import { AccountOverviewScreen } from "./account-overview-screen";
+import { AccountPunchCardScreen } from "./account-punch-card-screen";
 import { AccountWalletScreen } from "./account-wallet-screen";
 
-export { AccountActivityScreen, AccountBuddiesScreen, AccountEventsScreen, AccountMembershipsScreen, AccountMyAccountScreen, AccountOverviewScreen, AccountWalletScreen };
+export { AccountActivityScreen, AccountBuddiesScreen, AccountEventsScreen, AccountMembershipsScreen, AccountMyAccountScreen, AccountOverviewScreen, AccountPunchCardScreen, AccountWalletScreen };
+export { punchCardPath } from "./account-punch-card-screen";
 export type { AccountBuddiesScreenProps } from "./account-buddies-screen";
 export type { AccountEventsScreenProps } from "./account-events-screen";
 export type { AccountMembershipsScreenProps } from "./account-memberships-screen";
@@ -33,6 +35,8 @@ export const accountRoutes: AccountRoute[] = [
     { pattern: "/account/my-account", title: "My Account", screen: AccountMyAccountScreen },
     { pattern: "/account/activity/:view?/:order?", title: "Activity", screen: AccountActivityScreen },
     { pattern: "/account/wallet", title: "Wallet", screen: AccountWalletScreen },
+    // A punch card's page (Nov 30): what's left, its register code and its history.
+    { pattern: "/account/wallet/punch-cards/:id", title: "Punch card", screen: AccountPunchCardScreen },
     { pattern: "/account/buddies", title: "Golf Buddies", screen: AccountBuddiesScreen },
     { pattern: "/account/events", title: "Events", screen: AccountEventsScreen },
     { pattern: "/account/memberships", title: "Memberships", screen: AccountMembershipsScreen },

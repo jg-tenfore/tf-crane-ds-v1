@@ -44,7 +44,16 @@ export interface OrderResult {
     cardName?: string;
     /** "7 of 10 left" after the order. */
     leftAfter?: string;
+    /** "SG-100481". */
+    orderNumber?: string;
+    /** The punch card used, for its register code on the receipt. */
+    cardId?: string;
 }
+
+let orderSeq = 0;
+/** Orders placed this session, by number, so a punch card's History can open the receipt. */
+const RECENT_ORDERS = new Map<string, OrderResult>();
+export const orderByNumber = (ref: string) => RECENT_ORDERS.get(ref);
 
 const Thumb = ({ item }: { item: StoreItem }) =>
     item.src ? (
@@ -95,8 +104,11 @@ export const CartScreen = ({ variant }: CartScreenProps) => {
     const complete = () => {
         setPaying(true);
         window.setTimeout(() => {
-            if (punches && coverable?.match) store.redeem(coverable.match.item.id, punches);
+            const orderNumber = `SG-${100481 + orderSeq++}`;
+            if (punches && coverable?.match) store.redeem(coverable.match.item.id, punches, { title: coverable.item.title, detail: `Pick up at the Pro Shop · Order ${orderNumber}`, ref: orderNumber });
             const result: OrderResult = {
+                orderNumber,
+                cardId: coverable?.match?.card.id,
                 lines: priced.map((p) => ({ title: p.item.title, detail: p.item.detail, qty: p.line.qty, price: p.item.price, covered: p.covered })),
                 tax,
                 total,
@@ -104,6 +116,7 @@ export const CartScreen = ({ variant }: CartScreenProps) => {
                 cardName: coverable?.match?.card.name,
                 leftAfter: punchItem ? `${leftNow - punches} of ${punchItem.total} left` : undefined,
             };
+            RECENT_ORDERS.set(orderNumber, result);
             if (!variant) cart.clear();
             setPaying(false);
             stack.replace("order-complete", { result });
@@ -138,7 +151,7 @@ export const CartScreen = ({ variant }: CartScreenProps) => {
             <div className="space-y-6 pt-4">
                 <Section title="Items">
                     <Card padding="none" className="divide-y divide-border-secondary">
-                        {priced.map(({ line, item, covered, charged }) => (
+                        {priced.map(({ line, item, match, covered, charged }) => (
                             <div key={line.id} className="flex gap-3 px-4 py-3">
                                 <Thumb item={item} />
                                 <div className="min-w-0 flex-1">
@@ -149,6 +162,11 @@ export const CartScreen = ({ variant }: CartScreenProps) => {
                                     {covered > 0 && (
                                         <Tag tone="brand" variant="soft" icon={Ticket01} className="mt-1.5">
                                             Punch card · {covered} {covered === 1 ? "punch" : "punches"}
+                                        </Tag>
+                                    )}
+                                    {covered === 0 && match && !usePunch && (
+                                        <Tag tone="gray" variant="soft" icon={Ticket01} className="mt-1.5">
+                                            {punchesForLine(match.item, line.qty)} {punchesForLine(match.item, line.qty) === 1 ? "punch" : "punches"} available
                                         </Tag>
                                     )}
                                     {covered > 0 && covered < line.qty && <div className="mt-1 text-ios-footnote text-tertiary">Covers {covered} of {line.qty}. No punches left for the rest.</div>}
@@ -170,14 +188,17 @@ export const CartScreen = ({ variant }: CartScreenProps) => {
                                 <div className="min-w-0 flex-1">
                                     <div className="text-ios-headline text-primary">Use punch card</div>
                                     <div className="text-ios-footnote text-tertiary">
-                                        {coverable.match.card.name} · {leftNow} of {coverable.match.item.total} left
+                                        {coverable.match.card.name} ·{" "}
+                                        {usePunch ? `${leftNow - punches} of ${coverable.match.item.total} left after this order` : `${leftNow} of ${coverable.match.item.total} left`}
                                     </div>
                                 </div>
                                 <Switch aria-label="Use punch card" isSelected={usePunch} onChange={setUsePunch} isDisabled={paying} />
                             </div>
                         </Card>
                         <p className="mt-2 px-1 text-ios-footnote text-tertiary">
-                            {usePunch ? "Applied automatically. Turn it off to save your punch and pay instead." : "Your punch is saved. You'll pay for the bucket."}
+                            {usePunch
+                                ? "Applied automatically. Turn it off to save your punch and pay instead."
+                                : `You're paying for it instead. ${leftNow === 1 ? "Your 1 punch stays" : `All ${leftNow} punches stay`} on your card.`}
                         </p>
                     </Section>
                 )}
