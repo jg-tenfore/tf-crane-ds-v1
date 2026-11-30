@@ -149,6 +149,10 @@ export interface Totals {
     fees: number;
     surcharge: number;
     total: number;
+    /** Dollars covered by punch cards (Nov 30): those lines are zeroed out before tax, fees and discounts. */
+    punchCredit?: number;
+    /** Punches used for `punchCredit`. */
+    punchCount?: number;
 }
 
 export const computeTotals = ({
@@ -158,6 +162,8 @@ export const computeTotals = ({
     promo,
     rewardApplied,
     shippingKnown = true,
+    punchCredit: punchIn = 0,
+    punchCount = 0,
 }: {
     lines: CartLine[];
     fulfillment: Fulfillment;
@@ -166,13 +172,19 @@ export const computeTotals = ({
     rewardApplied?: boolean;
     /** On the cart we don't know ship vs pickup yet. */
     shippingKnown?: boolean;
+    /** Dollars covered by punch cards (see punch-checkout.ts). 0 when no punch applies. */
+    punchCredit?: number;
+    punchCount?: number;
 }): Totals => {
     const count = lines.reduce((n, l) => n + l.qty, 0);
     const subtotal = lines.reduce((s, l) => s + (l.product.onSale && l.product.salePrice ? l.product.salePrice : l.product.price) * l.qty, 0);
-    const promoDiscount = promo ? Math.min(promoValue(promo), subtotal) : 0;
-    const rewardDiscount = rewardApplied ? Math.min(REWARDS.value, subtotal - promoDiscount) : 0;
+    // Punched lines are free; discounts and rewards apply to what's left.
+    const punchCredit = Math.min(punchIn, subtotal);
+    const payable = subtotal - punchCredit;
+    const promoDiscount = promo ? Math.min(promoValue(promo), payable) : 0;
+    const rewardDiscount = rewardApplied ? Math.min(REWARDS.value, payable - promoDiscount) : 0;
     const discount = promoDiscount + rewardDiscount;
-    const merch = Math.max(0, subtotal - discount);
+    const merch = Math.max(0, payable - discount);
     const freeShipping = subtotal >= FREE_SHIPPING_THRESHOLD;
     const shipping = fulfillment === "pickup" || count === 0 ? null : freeShipping ? 0 : shippingKnown ? GROUND_SHIPPING : null;
     const taxQuote = quoteTax(fulfillment, address);
@@ -180,7 +192,7 @@ export const computeTotals = ({
     const fees = round(merch * FEE_RATE);
     const surcharge = round(merch * SURCHARGE_RATE);
     const total = round(merch + (shipping ?? 0) + (tax ?? 0) + fees + surcharge);
-    return { count, subtotal, promoDiscount, rewardDiscount, discount, shipping, freeShipping, tax, taxQuote, fees, surcharge, total };
+    return { count, subtotal, promoDiscount, rewardDiscount, discount, shipping, freeShipping, tax, taxQuote, fees, surcharge, total, ...(punchCredit > 0 && { punchCredit, punchCount }) };
 };
 
 const round = (n: number) => Math.round(n * 100) / 100;

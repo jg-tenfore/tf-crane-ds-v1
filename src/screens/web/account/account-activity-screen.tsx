@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
-import { CalendarCheck01, ChevronRight, Flag06, Receipt, ShoppingBag01, Ticket02 } from "@untitledui/icons";
+import { CalendarCheck01, ChevronRight, Flag06, Monitor01, Receipt, ShoppingBag01, Ticket02 } from "@untitledui/icons";
 import { IconTile } from "@/components/base/card";
 import { CapsTabs } from "@/components/web/web-layout";
 import { WebDialog } from "@/components/web/web-dialog";
 import { matchPath, useWebRouter, WebLink } from "@/components/web/web-router";
 import { BOOKINGS, currency, formatDate } from "@/data/crane";
+import { reservationPath, reservationTime } from "@/screens/web/events/activity-punch-ui";
+import { SIM_BAYS } from "@/screens/web/events/events-data";
+import { reservationStart, usePunchCards } from "@/screens/web/punch-cards-store";
 import { ACCOUNT_PURCHASES, EVENT_KIND_LABEL, PAST_EVENTS } from "./account-data";
 import { AccountLayout } from "./account-layout";
 import { upcomingItems } from "./account-overview-screen";
@@ -119,7 +122,20 @@ export const AccountActivityScreen = () => {
     const order = matchPath("/account/activity/orders/:order", path)?.order ?? null;
     const tab: ActivityTab = order ? "purchases" : ((query.get("tab") as ActivityTab) ?? "upcoming");
 
-    const upcoming = upcomingItems();
+    // Simulator bay bookings (Nov 30) sit with tee times and events; the ones holding a punch say so.
+    const { reservations } = usePunchCards();
+    const bays = reservations
+        .filter((r) => r.status === "upcoming")
+        .map((r) => ({
+            id: r.id,
+            kind: "bay" as const,
+            date: reservationStart(r),
+            title: `Simulator Bay · ${SIM_BAYS[r.bayIndex].name}`,
+            detail: `${shortDay(reservationStart(r))} · ${reservationTime(r)} · ${r.players} player${r.players === 1 ? "" : "s"}`,
+            href: reservationPath(r.id),
+            punch: r.punches > 0,
+        }));
+    const upcoming = [...upcomingItems().map((u) => ({ ...u, punch: false })), ...bays].sort((a, b) => a.date.getTime() - b.date.getTime());
     const past = pastItems();
 
     return (
@@ -145,11 +161,11 @@ export const AccountActivityScreen = () => {
                                     <ActivityRow
                                         key={u.id}
                                         href={u.href}
-                                        icon={u.kind === "tee-time" ? Flag06 : Ticket02}
-                                        tone={u.kind === "tee-time" ? "brand" : "gray"}
+                                        icon={u.kind === "tee-time" ? Flag06 : u.kind === "bay" ? Monitor01 : Ticket02}
+                                        tone={u.kind === "event" ? "gray" : "brand"}
                                         title={u.title}
                                         detail={u.detail}
-                                        trailing={<Pill tone="success">{u.kind === "tee-time" ? "Booked" : "Registered"}</Pill>}
+                                        trailing={<Pill tone="success">{u.kind === "event" ? "Registered" : u.punch ? "Booked · punch held" : "Booked"}</Pill>}
                                     />
                                 ))}
                             </ul>

@@ -1,9 +1,10 @@
 import { useState, type FC, type ReactNode } from "react";
-import { Droplets01, HelpCircle, Minus, Plus, ShoppingBag01, Tag01 } from "@untitledui/icons";
+import { Droplets01, HelpCircle, Minus, Plus, ShoppingBag01, Tag01, Ticket01 } from "@untitledui/icons";
 import {
     Button as AriaButton,
     Checkbox as AriaCheckbox,
     Radio as AriaRadio,
+    Switch as AriaSwitch,
     Tooltip as AriaTooltip,
     TooltipTrigger as AriaTooltipTrigger,
     type RadioProps as AriaRadioProps,
@@ -16,6 +17,7 @@ import type { CartLine } from "../cart-store";
 import { GiftArtThumb } from "@/components/gift-cards/gift-art-card";
 import { deliveryLine, designById, type GiftCardOrder } from "@/data/gift-cards";
 import { FEE_RATE, itemsLabel, money, pct, SURCHARGE_RATE, type CardBrand, type GiftTotals, type Totals } from "./checkout-data";
+import { punchesLabel, punchFor, type LinePunch } from "./punch-checkout";
 
 export const focusRing = "outline-none focus-visible:ring-4 focus-visible:ring-brand-300/60";
 
@@ -123,6 +125,7 @@ export const TotalsBlock = ({
 }) => (
     <div className="flex flex-col gap-3">
         <SummaryRow label={`Subtotal · ${itemsLabel(totals.count)}`} value={money(totals.subtotal)} />
+        {!!totals.punchCredit && <SummaryRow label={`Punch card · ${punchesLabel(totals.punchCount ?? 0)}`} value={`−${money(totals.punchCredit)}`} tone="success" />}
         {totals.promoDiscount > 0 && <SummaryRow label="Discount" value={`−${money(totals.promoDiscount)}`} tone="success" />}
         {totals.rewardDiscount > 0 && <SummaryRow label="Rewards" value={`−${money(totals.rewardDiscount)}`} tone="success" />}
         {pickupLabel && <SummaryRow label={pickupLabel} value="Free" tone="success" />}
@@ -267,19 +270,72 @@ export const BrandChip = ({ brand, className }: { brand: CardBrand; className?: 
 
 /* ---------- Order lines (checkout summary / confirmation) ---------- */
 
-export const OrderLines = ({ lines }: { lines: CartLine[] }) => (
+export const OrderLines = ({ lines, punches }: { lines: CartLine[]; /** Lines covered by a punch card show "Punch card · 1 punch" and $0.00. */ punches?: LinePunch[] }) => (
     <ul className="flex flex-col gap-4">
-        {lines.map((l) => (
-            <li key={`${l.product.id}-${l.variant}`} className="flex items-center gap-3">
-                <Thumb product={l.product} qty={l.qty} />
-                <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-sm font-medium text-primary">{l.product.title}</p>
-                    <p className="text-xs text-tertiary">{[l.variant, l.qty > 1 ? `Qty ${l.qty}` : ""].filter(Boolean).join(" · ") || "Qty 1"}</p>
-                </div>
-                <span className="shrink-0 text-sm font-semibold text-primary tabular-nums">{money(priceOf(l.product) * l.qty)}</span>
-            </li>
-        ))}
+        {lines.map((l) => {
+            const p = punchFor(punches, l);
+            const punched = p?.on ? p : undefined;
+            return (
+                <li key={`${l.product.id}-${l.variant}`} className="flex items-center gap-3">
+                    <Thumb product={l.product} qty={l.qty} />
+                    <div className="min-w-0 flex-1">
+                        <p className="line-clamp-2 text-sm font-medium text-primary">{l.product.title}</p>
+                        <p className="text-xs text-tertiary">{[l.variant, l.qty > 1 ? `Qty ${l.qty}` : ""].filter(Boolean).join(" · ") || "Qty 1"}</p>
+                        {punched && (
+                            <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-success-primary">
+                                <Ticket01 className="size-3.5" aria-hidden="true" /> Punch card · {punchesLabel(punched.punches)}
+                            </p>
+                        )}
+                    </div>
+                    <LinePrice amount={priceOf(l.product) * l.qty} credit={punched?.credit ?? 0} className="text-sm" />
+                </li>
+            );
+        })}
     </ul>
+);
+
+/* ---------- Punch cards (Nov 30) ---------- */
+
+/** A line's price; with a punch, the full price struck through over what's left to pay. */
+export const LinePrice = ({ amount, credit, className }: { amount: number; credit: number; className?: string }) =>
+    credit > 0 ? (
+        <span className={cx("flex shrink-0 flex-col items-end tabular-nums", className)}>
+            <span className="font-semibold text-primary">{money(Math.max(0, amount - credit))}</span>
+            <s className="text-xs text-quaternary">{money(amount)}</s>
+        </span>
+    ) : (
+        <span className={cx("shrink-0 font-semibold text-primary tabular-nums", className)}>{money(amount)}</span>
+    );
+
+/** A small web switch (the iOS one is 51 pt wide). */
+export const WebSwitch = ({ isSelected, onChange, label }: { isSelected: boolean; onChange: (v: boolean) => void; label: string }) => (
+    <AriaSwitch isSelected={isSelected} onChange={onChange} aria-label={label} className="group inline-flex shrink-0 cursor-pointer items-center outline-none">
+        <span className="relative h-6 w-10 rounded-full bg-quaternary transition duration-100 ease-linear group-data-[focus-visible]:ring-4 group-data-[focus-visible]:ring-brand-300/60 group-data-[selected]:bg-brand-solid">
+            <span className="absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow-sm transition-transform duration-100 ease-linear group-data-[selected]:translate-x-4" />
+        </span>
+    </AriaSwitch>
+);
+
+/**
+ * The punch on one line: on by default ("Punch card · 1 punch", the card and what's left), with a
+ * switch to save the punch and pay for the item instead.
+ */
+export const PunchToggle = ({ punch, itemTitle, price, onChange, className }: { punch: LinePunch; itemTitle?: string; price: number; onChange: (on: boolean) => void; className?: string }) => (
+    <div className={cx("flex items-center gap-3 rounded-lg px-3 py-2.5 ring-1 ring-inset", punch.on ? "bg-success-primary ring-transparent" : "bg-primary ring-secondary", className)}>
+        <Ticket01 className={cx("size-5 shrink-0", punch.on ? "text-fg-success-secondary" : "text-fg-quaternary")} aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+            <p className={cx("text-sm font-semibold", punch.on ? "text-success-primary" : "text-primary")}>
+                {itemTitle ? `${itemTitle} · ` : ""}
+                {punch.on ? `Punch card · ${punchesLabel(punch.punches)}` : `${punchesLabel(punch.punches)} available`}
+            </p>
+            <p className="text-xs text-tertiary">
+                {punch.on
+                    ? `${punch.card.name} · ${punch.left - punch.punches} of ${punch.item.total} left after this`
+                    : `You're paying for it instead (${money(price)}). ${punch.left === 1 ? "Your 1 punch stays" : `All ${punch.left} punches stay`} on your ${punch.card.name}.`}
+            </p>
+        </div>
+        <WebSwitch isSelected={punch.on} onChange={onChange} label={`Use punch card${itemTitle ? ` for ${itemTitle}` : ""}`} />
+    </div>
 );
 
 /** Section label used inside checkout panels ("Ship to", "Payment"). */

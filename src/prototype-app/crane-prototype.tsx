@@ -7,8 +7,8 @@ import { ChooseHomeCourseScreen, SignedInScreen, authScreens } from "@/screens/a
 import { BookingsProvider } from "@/screens/bookings/bookings-store";
 import { bookingsScreens } from "@/screens/bookings";
 import { CourseInfoSheet, CourseProvider, LocationsDrawer } from "@/screens/chrome";
-import { homeScreens } from "@/screens/home";
-import { AppearanceScreen, CommunityScreen, GiftCardsProvider, ProfileScreen, profileScreens } from "@/screens/profile";
+import { AppCartProvider, homeScreens } from "@/screens/home";
+import { AppearanceScreen, CommunityScreen, GiftCardsProvider, ProfileScreen, PunchCardsProvider, profileScreens } from "@/screens/profile";
 import { TAB_ROOTS, defaultState, type PrototypeState } from "./prototype-state";
 
 type Update = Dispatch<SetStateAction<PrototypeState>>;
@@ -107,22 +107,27 @@ const SignedInApp = ({ state, update }: { state: PrototypeState; update: Update 
             <BookingsProvider initial={state.bookings} onChange={(bookings) => update((s) => ({ ...s, bookings }))}>
                 {/* Gift cards bought in Profile › Gift Cards (New card / Sent as gifts). In memory: Reset or a jump starts clean. */}
                 <GiftCardsProvider>
-                    <AppShell
-                        tab={state.tab}
-                        onTabChange={(tab) => update((s) => ({ ...s, tab }))}
-                        badges={{ profile: state.communitySeen ? 0 : 1 }}
-                        stacks={{
-                            home: { screens: homeScreens, initialRoute: "home", initialStack: state.stacks.home, onStackChange: stackChange("home") },
-                            bookings: { screens: bookingsScreens, initialRoute: "bookings", initialStack: state.stacks.bookings, onStackChange: stackChange("bookings") },
-                            profile: { screens: profile, initialRoute: "profile", initialStack: state.stacks.profile, onStackChange: stackChange("profile") },
-                        }}
-                        overlay={
-                            <>
-                                <LocationsDrawer />
-                                <CourseInfoSheet />
-                            </>
-                        }
-                    />
+                    {/* Punch cards (bays hold punches, checkout uses them) and the Home › Store cart. In memory, like gift cards. */}
+                    <PunchCardsProvider>
+                        <AppCartProvider>
+                            <AppShell
+                                tab={state.tab}
+                                onTabChange={(tab) => update((s) => ({ ...s, tab }))}
+                                badges={{ profile: state.communitySeen ? 0 : 1 }}
+                                stacks={{
+                                    home: { screens: homeScreens, initialRoute: "home", initialStack: state.stacks.home, onStackChange: stackChange("home") },
+                                    bookings: { screens: bookingsScreens, initialRoute: "bookings", initialStack: state.stacks.bookings, onStackChange: stackChange("bookings") },
+                                    profile: { screens: profile, initialRoute: "profile", initialStack: state.stacks.profile, onStackChange: stackChange("profile") },
+                                }}
+                                overlay={
+                                    <>
+                                        <LocationsDrawer />
+                                        <CourseInfoSheet />
+                                    </>
+                                }
+                            />
+                        </AppCartProvider>
+                    </PunchCardsProvider>
                 </GiftCardsProvider>
             </BookingsProvider>
         </CourseProvider>

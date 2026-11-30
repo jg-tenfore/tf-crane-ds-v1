@@ -4,6 +4,7 @@
  * deep links) fall back to fixtures so the page always renders.
  */
 import { SAMPLE_GIFT_CARD_ID } from "@/data/gift-cards";
+import { GOLFER_PUNCH_CARDS } from "@/data/punch-card-use";
 import type { ProductKind } from "@/data/shop";
 import { upcCheckDigit } from "@/components/gift-cards/upc-barcode";
 import { linesFrom, type CartLine } from "../cart-store";
@@ -24,6 +25,7 @@ import {
     type SavedPayment,
     type Totals,
 } from "./checkout-data";
+import { linePunches, punchSum, type LinePunch } from "./punch-checkout";
 
 export interface PlacedOrder {
     id: string;
@@ -37,6 +39,8 @@ export interface PlacedOrder {
     plan: Plan;
     totals: Totals;
     promo: string | null;
+    /** Lines a punch card covered (Nov 30). At a $0 total no card was charged. */
+    punches?: LinePunch[];
 }
 
 const ORDERS = new Map<string, PlacedOrder>();
@@ -60,10 +64,26 @@ const giftFixture = (id: string): PlacedOrder | null => {
     return { id, lines, kind: "gift-card", fulfillment: "email", address: null, payment: SAVED_PAYMENTS[0], plan: "now", promo: null, totals: computeGiftTotals(lines) };
 };
 
+/** Punch card fixtures (Nov 30): SG-100530 a Large Range Bucket + a dozen balls (card pays the rest), SG-100531 the bucket alone ($0). */
+export const PUNCH_ORDER_IDS = { balance: "SG-100530", free: "SG-100531" } as const;
+export const PUNCH_BUCKET: [string, string, number] = ["ball-range-bucket-large", "", 1];
+export const PUNCH_BALANCE_CART: [string, string, number][] = [PUNCH_BUCKET, ["ball-titleist-pro-v1-dozen", "", 1]];
+
+const punchFixture = (id: string): PlacedOrder | null => {
+    if (id !== PUNCH_ORDER_IDS.balance && id !== PUNCH_ORDER_IDS.free) return null;
+    const lines = linesFrom(id === PUNCH_ORDER_IDS.free ? [PUNCH_BUCKET] : PUNCH_BALANCE_CART);
+    const punches = linePunches(lines, GOLFER_PUNCH_CARDS);
+    const sum = punchSum(punches);
+    const totals = computeTotals({ lines, fulfillment: "pickup", address: null, punchCredit: sum.credit, punchCount: sum.count });
+    return { id, lines, kind: "retail", fulfillment: "pickup", address: null, payment: SAVED_PAYMENTS[0], plan: "now", promo: null, totals, punches };
+};
+
 /** Fixture orders for stories: SG-100482 shipped (GA), SG-100483 pro-shop pickup, SG-100484 snack-bar pickup, plus the gift fixtures above. */
 const fixture = (id: string): PlacedOrder => {
     const gift = giftFixture(id);
     if (gift) return gift;
+    const punched = punchFixture(id);
+    if (punched) return punched;
     if (id === "SG-100484") {
         const lines = linesFrom(FOOD_CART);
         return { id, lines, kind: "food", fulfillment: "pickup", address: null, payment: SAVED_PAYMENTS[1], plan: "now", promo: null, totals: computeTotals({ lines, fulfillment: "pickup", address: null }) };
@@ -77,6 +97,10 @@ const fixture = (id: string): PlacedOrder => {
 };
 
 export const orderById = (id: string): PlacedOrder => ORDERS.get(id) ?? fixture(id);
+
+/** Does this order number open a real receipt (placed this session, or a story fixture)? Older order numbers in a punch card's history don't. */
+export const hasOrder = (id: string) =>
+    ORDERS.has(id) || ["SG-100482", "SG-100483", "SG-100484", ...Object.values(GIFT_ORDER_IDS), ...Object.values(PUNCH_ORDER_IDS)].includes(id);
 
 /**
  * The 12-digit Gift Card ID of an order's nth gift card. The first is the sample id

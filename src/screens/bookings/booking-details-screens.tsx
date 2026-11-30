@@ -11,10 +11,15 @@ import { AlertDialog } from "@/components/feedback/alert-dialog";
 import { KeyValueRow } from "@/components/lists/list";
 import { useStack } from "@/components/prototype/stack-navigator";
 import { PURCHASES, USER, currency } from "@/data/crane";
+import { roundsNoteTitle } from "@/components/punch-cards/punch-card-parts";
+import { PunchCodeRow } from "@/components/punch-cards/punch-code";
+import { punchForRounds } from "@/data/punch-card-use";
+import { useGolferPunchCards } from "@/screens/profile/punch-cards-store";
 import { useBookings } from "./bookings-store";
 
 /** Tee Time Details — date, course, players with their rates, total, and cancel rules. */
-export const TeeTimeDetailsScreen = ({ id = "b-2" }: { id?: string }) => {
+/** `initialShowCode` opens the punch card code sheet (stories). */
+export const TeeTimeDetailsScreen = ({ id = "b-2", initialShowCode = false }: { id?: string; initialShowCode?: boolean }) => {
     const stack = useStack();
     const { bookings, cancelBooking } = useBookings();
     const toast = useToast();
@@ -23,6 +28,7 @@ export const TeeTimeDetailsScreen = ({ id = "b-2" }: { id?: string }) => {
     const past = b.status === "past";
     const rate = past ? 34 : 53;
     const [confirm, setConfirm] = useState(false);
+    const rounds = punchForRounds(useGolferPunchCards().cards);
     const players = [
         { name: `${USER.firstName} ${USER.lastName}`, role: "Booker" as const },
         ...Array.from({ length: b.players - 1 }, () => ({ name: `${USER.firstName} ${USER.lastName}`, role: "Guest" as const })),
@@ -71,6 +77,17 @@ export const TeeTimeDetailsScreen = ({ id = "b-2" }: { id?: string }) => {
                         <KeyValueRow label="Total" value={currency(rate * b.players)} tone="brand" />
                     </Card>
                 </div>
+                {!past && rounds && (
+                    <div className="px-gutter">
+                        <PunchCodeRow
+                            card={rounds.card}
+                            title="Show this when you check in"
+                            detail={roundsNoteTitle(rounds.card.name, rounds.item)}
+                            sheetNote="Show this when you check in. The Pro Shop punches 1 round for your tee time."
+                            initialOpen={initialShowCode}
+                        />
+                    </div>
+                )}
                 <div className="px-gutter">
                     {past ? (
                         <Notice variant="accent" tone="error">

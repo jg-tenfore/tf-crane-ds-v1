@@ -9,6 +9,7 @@ import { CourseLogo } from "@/screens/chrome/course-logo";
 import { useWebSession, WebShell } from "../web-shell";
 import { currency, playersLabel, type WebRound } from "./tee-times-data";
 import { useTeeTimeRounds } from "./tee-time-rounds-store";
+import { RoundPunchNote } from "./round-punch-note";
 import { focusRing, webBtn } from "./tee-times-ui";
 
 export interface MyRoundsPageProps {
@@ -116,6 +117,7 @@ export const MyRoundsPage = ({ tab: tabProp, empty }: MyRoundsPageProps) => {
                         { href: "/tee-times/my-rounds/past", label: `Past (${past.length})`, active: tab === "past" },
                     ]}
                 />
+                {tab === "upcoming" && list.length > 0 && <RoundPunchNote className="mt-6" />}
                 <div className="mt-6">
                     {list.length > 0 ? (
                         <Panel>

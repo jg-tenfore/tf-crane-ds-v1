@@ -7,16 +7,20 @@ import { TextField } from "@/components/forms/text-field";
 import { Notice } from "@/components/feedback/notice";
 import { WebDialog } from "@/components/web/web-dialog";
 import { useWebRouter } from "@/components/web/web-router";
-import { GIFT_CARDS, PAYMENT_CARDS, PUNCH_CARDS, RAIN_CHECKS, currency, type GiftCard, type PunchCard, type RainCheck } from "@/data/crane";
+import { GIFT_CARDS, PAYMENT_CARDS, RAIN_CHECKS, currency, type GiftCard, type PunchCard, type RainCheck } from "@/data/crane";
 import { money0, orderValue, SENT_GIFTS, sentGiftFrom, toName, type SentGift } from "@/data/gift-cards";
 import { GIFT_ORDER_DAY, giftOrdersIn } from "@/screens/web/checkout/checkout-data";
 import { giftCardIdAt, orderById } from "@/screens/web/checkout/orders";
+import { usePunchCards } from "@/screens/web/punch-cards-store";
 import { useWebSession } from "@/screens/web/web-shell";
+import type { GolferPunchCard } from "@/data/punch-card-use";
 import { cx } from "@/utils/cx";
 import { BALANCE_ACTIVITY } from "./account-data";
 import { AccountLayout } from "./account-layout";
 import { AccountPanel, AccountTitle, EmptyBlock, Flash, LinkButton, WebButton, shortDay, useFlash } from "./account-ui";
-import { GiftCardTile, PunchCardTile, RainCheckTile, SentGiftRow, giftCardStatus, rainCheckStatus } from "./account-wallet-items";
+import { RegisterCodeFull } from "@/screens/web/punch-code-ui";
+import { punchCardPath } from "./account-punch-card-screen";
+import { GiftCardTile, GolferPunchCardTile, PunchCardTile, RainCheckTile, SentGiftRow, giftCardStatus, rainCheckStatus } from "./account-wallet-items";
 
 const Dollar = ({ className }: { className?: string }) => (
     <span className={cx(className, "flex w-auto items-center text-md text-placeholder")} aria-hidden="true">
@@ -125,6 +129,7 @@ const PunchQRDialog = ({ card: pc, onClose }: { card: PunchCard | null; onClose:
     </WebDialog>
 );
 
+
 /* ---------- Screen ---------- */
 
 const SectionTitle = ({ title, meta, action }: { title: string; meta?: ReactNode; action?: ReactNode }) => (
@@ -140,6 +145,7 @@ const SectionTitle = ({ title, meta, action }: { title: string; meta?: ReactNode
 export interface AccountWalletScreenProps {
     /** Amount owed on the account. 0 (the app's default) disables Pay. */
     statementBalance?: number;
+    /** Older single-item cards. Omit to show the session's punch cards (Nov 30: items, held punches). */
     punchCards?: PunchCard[];
     rainChecks?: RainCheck[];
     giftCards?: GiftCard[];
@@ -193,7 +199,7 @@ const useBoughtGiftCards = (boughtOrderId?: string) => {
  */
 export const AccountWalletScreen = ({
     statementBalance = 0,
-    punchCards = PUNCH_CARDS,
+    punchCards,
     rainChecks = RAIN_CHECKS,
     giftCards = GIFT_CARDS,
     sentGifts = SENT_GIFTS,
@@ -205,7 +211,12 @@ export const AccountWalletScreen = ({
     const [due, setDue] = useState(statementBalance);
     const [payOpen, setPayOpen] = useState(defaultPayOpen && statementBalance > 0);
     const [qrCard, setQrCard] = useState<PunchCard | null>(null);
+    const [codeCard, setCodeCard] = useState<GolferPunchCard | null>(null);
     const bought = useBoughtGiftCards(boughtOrderId);
+    const session = usePunchCards();
+    const golferCards = punchCards ? [] : session.cards;
+    const cardCount = (punchCards ?? golferCards).length;
+    const held = golferCards.reduce((n, c) => n + c.items.reduce((s, i) => s + (i.held ?? 0), 0), 0);
     const allSent = [...bought.sent, ...sentGifts];
     const newSentIds = new Set(bought.sent.map((g) => g.id));
 
@@ -270,8 +281,30 @@ export const AccountWalletScreen = ({
 
                 {/* Punch cards */}
                 <section aria-label="Punch cards">
-                    <SectionTitle title="Punch cards" meta={`${punchCards.length} card${punchCards.length === 1 ? "" : "s"}`} />
-                    {punchCards.length ? (
+                    <SectionTitle title="Punch cards" meta={`${cardCount} card${cardCount === 1 ? "" : "s"}${held ? ` · ${held} punch${held === 1 ? "" : "es"} held` : ""}`} />
+                    {golferCards.length > 0 && (
+                        <div className="grid grid-cols-1 gap-4 @tablet:grid-cols-2">
+                            {golferCards.map((c) => (
+                                <GolferPunchCardTile
+                                    key={c.id}
+                                    card={c}
+                                    reservations={session.reservations}
+                                    href={punchCardPath(c.id)}
+                                    action={
+                                        <>
+                                            <LinkButton href={punchCardPath(c.id)} size="sm" color="outline">
+                                                Details & history
+                                            </LinkButton>
+                                            <WebButton size="sm" color="tinted" iconLeading={QrCode01} onPress={() => setCodeCard(c)}>
+                                                Show QR
+                                            </WebButton>
+                                        </>
+                                    }
+                                />
+                            ))}
+                        </div>
+                    )}
+                    {golferCards.length > 0 ? null : punchCards?.length ? (
                         <div className="grid grid-cols-1 gap-4 @tablet:grid-cols-2">
                             {punchCards.map((c) => (
                                 <PunchCardTile
@@ -353,6 +386,21 @@ export const AccountWalletScreen = ({
                 }}
             />
             <PunchQRDialog card={qrCard} onClose={() => setQrCard(null)} />
+            {/* The session's cards: the same register code as the card's page (Nov 30). */}
+            <WebDialog
+                isOpen={!!codeCard}
+                onOpenChange={(o) => !o && setCodeCard(null)}
+                size="sm"
+                title={codeCard ? `${codeCard.name} #${codeCard.number}` : ""}
+                description="Show this at the Pro Shop to use a punch."
+                footer={
+                    <WebButton color="outline" onPress={() => setCodeCard(null)}>
+                        Done
+                    </WebButton>
+                }
+            >
+                {codeCard && <RegisterCodeFull card={codeCard} caption="The Pro Shop can scan it or key it in. It works printed or as a screenshot." />}
+            </WebDialog>
         </AccountLayout>
     );
 };

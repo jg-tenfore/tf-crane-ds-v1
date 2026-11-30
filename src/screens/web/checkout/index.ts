@@ -12,7 +12,7 @@ export { ConfirmationPage, orderEmailPath, walletBoughtPath, type ConfirmationPa
 export { OrderEmailPage, type OrderEmailPageProps } from "./order-email-page";
 export { CheckoutFlow } from "./checkout-flow";
 export { BIG_CART, DEMO_PROMO, FOOD_CART, GIFT_EMAIL_ORDER, GIFT_PRINT_ORDER, GIFT_SELF_ORDER, giftLine, MIXED_CART, RETAIL_CART, SAVED_ADDRESSES } from "./checkout-data";
-export { GIFT_ORDER_IDS, orderById, type PlacedOrder } from "./orders";
+export { GIFT_ORDER_IDS, orderById, PUNCH_BALANCE_CART, PUNCH_BUCKET, PUNCH_ORDER_IDS, type PlacedOrder } from "./orders";
 
 export interface CheckoutRoute {
     pattern: string;

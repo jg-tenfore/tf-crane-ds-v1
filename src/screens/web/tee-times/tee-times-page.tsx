@@ -31,6 +31,7 @@ import {
     type Period,
     type WebTeeTime,
 } from "./tee-times-data";
+import { RoundPunchNote } from "./round-punch-note";
 import { ChipGroup, CourseAnnouncement, MembershipAd, MenuRow, MonthCalendar, SelectorCell, TeeTimeTile, WebDateStrip, focusRing, webBtn } from "./tee-times-ui";
 
 export interface TeeTimesPageProps {
@@ -324,6 +325,9 @@ export const TeeTimesPage = ({ date: dateProp, players: playersProp, banner, mem
         <WebShell active="tee-times">
             <WebPage>
                 {header}
+
+                {/* Punch cards (Nov 30): nothing is redeemed online, just a reminder */}
+                <RoundPunchNote className="mt-6" />
 
                 {(banner || membershipAd) && (
                     <div className="mt-6 flex flex-col gap-2 @tablet:mt-8">

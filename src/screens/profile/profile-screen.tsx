@@ -22,14 +22,15 @@ import { Screen } from "@/components/device/screen";
 import { AlertDialog } from "@/components/feedback/alert-dialog";
 import { NavigationBar } from "@/components/navigation/navigation-bar";
 import { useStack } from "@/components/prototype/stack-navigator";
-import { APP_VERSION, BUDDIES, MEMBERSHIPS, PAYMENT_CARDS, PUNCH_CARDS, RAIN_CHECKS, USER, currency, walletStatus } from "@/data/crane";
+import { GOLFER_PUNCH_CARDS } from "@/data/punch-card-use";
+import { APP_VERSION, BUDDIES, MEMBERSHIPS, PAYMENT_CARDS, RAIN_CHECKS, USER, currency, walletStatus } from "@/data/crane";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** Counts shown under each Profile row, from the same data the sub-screens render. */
 const COUNTS = {
     buddies: plural(BUDDIES.length, "buddy", "buddies"),
     memberships: plural(MEMBERSHIPS.filter((m) => walletStatus({ expires: m.expires }) !== "expired").length, "active membership"),
-    punchCards: plural(PUNCH_CARDS.filter((c) => walletStatus({ expires: c.expires }) !== "expired").length, "active card"),
+    punchCards: plural(GOLFER_PUNCH_CARDS.filter((c) => walletStatus({ expires: c.expires }) !== "expired").length, "active card"),
     rainChecks: plural(RAIN_CHECKS.filter((c) => walletStatus({ expires: c.expires, used: c.used, total: c.amount }) === "active").length, "active rain check"),
 };
 import { useGiftCards } from "./gift-cards-store";

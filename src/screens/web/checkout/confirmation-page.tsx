@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ArrowRight, Building07, CheckCircle, Download01, Gift01, LifeBuoy01, Mail01, Phone, RefreshCcw01, Truck01, Wallet02 } from "@untitledui/icons";
+import { ArrowRight, Building07, CheckCircle, Download01, Gift01, LifeBuoy01, Mail01, Phone, RefreshCcw01, Ticket01, Truck01, Wallet02 } from "@untitledui/icons";
 import { cx } from "@/utils/cx";
 import { StatusBadge } from "@/components/base/badge";
 import { Button } from "@/components/base/button";
@@ -9,9 +9,11 @@ import { useWebRouter, WebLink } from "@/components/web/web-router";
 import { USER, type Course } from "@/data/crane";
 import { BUYER, GOOD_FOR, maskCode, money0, orderValue, toName } from "@/data/gift-cards";
 import { useWebSession, WebShell } from "../web-shell";
-import { ARRIVAL, computeGiftTotals, GIFT_ORDER_DATE, giftOrdersIn, itemsLabel, money, ORDER_DATE, paymentLabel, PICKUP } from "./checkout-data";
+import { ARRIVAL, computeGiftTotals, GIFT_ORDER_DATE, giftOrdersIn, itemsLabel, money, ORDER_DATE, paymentLabel } from "./checkout-data";
 import { BrandChip, focusRing, GiftOrderLines, GiftTotalsBlock, OrderLines, TotalsBlock } from "./checkout-ui";
 import { ConfettiBurst } from "./confetti";
+import { RegisterCodeCompact } from "../punch-code-ui";
+import { hasRangeItems, pickupFor, punchesLabel } from "./punch-checkout";
 import { giftCardIdAt, orderById, type PlacedOrder } from "./orders";
 
 export interface ConfirmationPageProps {
@@ -85,8 +87,12 @@ export const ConfirmationPage = ({ orderId }: ConfirmationPageProps) => {
     const { scrollToTop } = useWebFrame();
     const ship = order.fulfillment === "ship";
     const food = order.kind === "food";
-    const pickup = PICKUP[food ? "food" : "retail"];
+    const pickup = pickupFor(food, order.lines);
+    const range = !food && hasRangeItems(order.lines);
     const t = order.totals;
+    // Punch cards (Nov 30): what the card covered, and whether anything was charged.
+    const punched = order.punches?.filter((p) => p.on) ?? [];
+    const free = t.total === 0;
 
     const go = (path: string) => {
         navigate(path);
@@ -112,7 +118,9 @@ export const ConfirmationPage = ({ orderId }: ConfirmationPageProps) => {
                                 ? "Your Pro Shop order is confirmed. We'll email tracking when it ships."
                                 : food
                                   ? "Your Snack Bar order is in. We'll text you when it's ready at the clubhouse window."
-                                  : "Your Pro Shop order is confirmed. We'll text you when it's ready to pick up."}
+                                  : range
+                                    ? "Your Pro Shop order is confirmed. Show this page at the counter to pick it up."
+                                    : "Your Pro Shop order is confirmed. We'll text you when it's ready to pick up."}
                         </p>
                         <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-secondary px-4 py-2 text-sm font-medium text-secondary">
                             {ship ? <Truck01 className="size-4 text-fg-quaternary" aria-hidden="true" /> : <Building07 className="size-4 text-fg-quaternary" aria-hidden="true" />}
@@ -126,9 +134,9 @@ export const ConfirmationPage = ({ orderId }: ConfirmationPageProps) => {
                                 Items <span className="text-tertiary">({t.count})</span>
                             </>
                         }
-                        right={<StatusBadge tone={order.plan === "installments" ? "warning" : "success"} className="text-sm">{order.plan === "installments" ? "Plan started" : "Paid"}</StatusBadge>}
+                        right={<StatusBadge tone={order.plan === "installments" ? "warning" : "success"} className="text-sm">{order.plan === "installments" ? "Plan started" : free ? "Complete" : "Paid"}</StatusBadge>}
                     >
-                        <OrderLines lines={order.lines} />
+                        <OrderLines lines={order.lines} punches={order.punches} />
                     </Section>
 
                     <Section title={ship ? "Delivery" : "Pickup"}>
@@ -159,25 +167,58 @@ export const ConfirmationPage = ({ orderId }: ConfirmationPageProps) => {
                             <div>
                                 <Label>{ship ? "Method" : "When"}</Label>
                                 <p className="mt-1.5 text-md font-medium text-primary">{ship ? "Ground Shipping" : pickup.ready}</p>
-                                <p className="text-sm text-tertiary">{ship ? "4 to 7 business days" : `We'll text ${USER.phone}`}</p>
+                                <p className="text-sm text-tertiary">{ship ? "4 to 7 business days" : range ? "At the Pro Shop counter" : `We'll text ${USER.phone}`}</p>
                                 <p className="text-sm text-tertiary">{ship ? `Arrives ${ARRIVAL}` : "Bring your order number or show this page"}</p>
                             </div>
                         </div>
                     </Section>
 
+                    {punched.length > 0 && (
+                        <Section title="Punch card" right={<StatusBadge className="text-sm">{punchesLabel(punched.reduce((n, p) => n + p.punches, 0))} used</StatusBadge>}>
+                            <div className="flex flex-col gap-3">
+                                <ul className="flex flex-col divide-y divide-secondary rounded-lg bg-secondary px-4">
+                                    {punched.map((p) => (
+                                        <li key={`${p.productId}-${p.variant}`} className="flex items-center justify-between gap-3 py-3">
+                                            <span className="flex min-w-0 items-center gap-2.5">
+                                                <Ticket01 className="size-5 shrink-0 text-fg-brand-primary" aria-hidden="true" />
+                                                <span className="min-w-0">
+                                                    <span className="block text-md font-semibold text-primary">
+                                                        {p.item.label} · {punchesLabel(p.punches)}
+                                                    </span>
+                                                    <span className="block text-sm text-tertiary">
+                                                        {p.card.name} #{p.card.number}
+                                                    </span>
+                                                </span>
+                                            </span>
+                                            <span className="shrink-0 text-right text-sm text-tertiary">
+                                                <span className="font-semibold text-primary tabular-nums">
+                                                    {p.left - p.punches} of {p.item.total}
+                                                </span>{" "}
+                                                left
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                                <RegisterCodeCompact card={punched[0].card} caption={range ? "Show this at the Pro Shop to pick up your bucket." : "Show this at the Pro Shop counter."} />
+                            </div>
+                        </Section>
+                    )}
+
                     <Section title="Payment details">
                         <TotalsBlock totals={t} totalLabel={order.plan === "installments" ? "Order total" : "Total charged"} pickupLabel={ship ? undefined : `Pickup · ${pickup.place}`} />
-                        <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-secondary px-4 py-3">
-                            <span className="flex min-w-0 items-center gap-2.5 text-sm text-secondary">
-                                <BrandChip brand={order.payment.brand} />
-                                <span className="truncate">{paymentLabel(order.payment)}</span>
-                            </span>
-                            <span className="shrink-0 text-sm font-semibold text-primary tabular-nums">
-                                {order.plan === "installments" ? `${money(t.total / 4)} today` : money(t.total)}
-                            </span>
-                        </div>
+                        {!free && (
+                            <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-secondary px-4 py-3">
+                                <span className="flex min-w-0 items-center gap-2.5 text-sm text-secondary">
+                                    <BrandChip brand={order.payment.brand} />
+                                    <span className="truncate">{paymentLabel(order.payment)}</span>
+                                </span>
+                                <span className="shrink-0 text-sm font-semibold text-primary tabular-nums">
+                                    {order.plan === "installments" ? `${money(t.total / 4)} today` : money(t.total)}
+                                </span>
+                            </div>
+                        )}
                         <p className="mt-3 text-sm text-tertiary">
-                            Paid online on {ORDER_DATE}
+                            {free ? "No card charged. Completed" : "Paid"} online on {ORDER_DATE}
                             {order.promo ? ` · ${order.promo} applied` : ""} · {itemsLabel(t.count)}
                         </p>
                         <Button size="lg" color="outline" fullWidth iconLeading={Download01} className="mt-6 h-12 rounded-lg text-md">

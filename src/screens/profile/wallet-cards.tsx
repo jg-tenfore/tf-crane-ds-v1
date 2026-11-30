@@ -5,6 +5,8 @@ import { StatusBadge, type StatusTone } from "@/components/base/badge";
 import { IconTile } from "@/components/base/card";
 import { ProgressBar } from "@/components/base/progress-bar";
 import { currency, formatDate, walletStatus, type GiftCard, type Membership, type PunchCard, type RainCheck, type WalletStatus } from "@/data/crane";
+import { PunchDots } from "@/components/punch-cards/punch-card-parts";
+import { punchesLeft, type GolferPunchCard } from "@/data/punch-card-use";
 import { cx } from "@/utils/cx";
 import { GiftThumb, NewPill } from "./gift-card-parts";
 
@@ -47,6 +49,55 @@ export const PunchCardItem = ({ card }: { card: PunchCard }) => {
                 ))}
             </div>
         </ItemCard>
+    );
+};
+
+/**
+ * Golfer punch card (Buck's multi-item card): one row of dots per item — used, held by an upcoming
+ * reservation, and left — with Buck's wording ("Any round", "Any activity").
+ */
+export const GolferPunchCardItem = ({ card, onPress }: { card: GolferPunchCard; onPress?: () => void }) => {
+    const remaining = card.items.some((i) => punchesLeft(i) > 0 || (i.held ?? 0) > 0);
+    const status = walletStatus({ expires: card.expires, used: remaining ? 0 : 1, total: 1 });
+    const item = (
+        <ItemCard title={card.name} subtitle={`#${card.number} · Expires ${formatDate(card.expires)}`} status={status}>
+            <div className="flex flex-col gap-4">
+                {card.items.map((i) => (
+                    <div key={i.id} className="flex flex-col gap-2">
+                        <div className="flex items-baseline justify-between gap-3">
+                            <span className="text-ios-body text-primary">{i.label}</span>
+                            <span className="text-ios-subheadline text-tertiary tabular-nums">
+                                {punchesLeft(i)} of {i.total} left
+                            </span>
+                        </div>
+                        <PunchDots item={i} size="sm" />
+                        {(i.held ?? 0) > 0 && (
+                            <p className="text-ios-footnote text-tertiary">
+                                {i.held} held for an upcoming booking. Cancel 24 hours ahead to get {i.held === 1 ? "it" : "them"} back.
+                            </p>
+                        )}
+                    </div>
+                ))}
+                {onPress && (
+                    <span className="flex items-center justify-between border-t border-secondary pt-3 text-ios-subheadline font-semibold text-brand-secondary">
+                        Code for the register and history
+                        <ChevronRight className="size-5" aria-hidden="true" />
+                    </span>
+                )}
+            </div>
+        </ItemCard>
+    );
+    if (!onPress) return item;
+    // The whole card opens the detail: a full-size button sits over it (headings can't go inside a button).
+    return (
+        <div className="relative">
+            {item}
+            <AriaButton
+                aria-label={`Open ${card.name}`}
+                onPress={onPress}
+                className="absolute inset-0 cursor-pointer rounded-ios-card outline-none transition duration-100 ease-linear data-[focus-visible]:ring-4 data-[focus-visible]:ring-brand-300/60 data-[pressed]:bg-black/[0.04] dark:data-[pressed]:bg-white/[0.06]"
+            />
+        </div>
     );
 };
 

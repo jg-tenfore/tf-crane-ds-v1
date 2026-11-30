@@ -79,7 +79,7 @@ const preview: Preview = {
                         ["Foundations", "Components"],
                     ],
                     "Reviews",
-                    ["Nov 25 – Gift cards", "Nov 17 – Clinics & lessons (MCG)", "Nov 12 – Shop & checkout", "Nov 11 – CraneWeb call", ["Summary", "Changes"]],
+                    ["Nov 30 – Checkout punch cards", ["Summary", "Crane Web", "iPhone app"], "Nov 25 – Gift cards", "Nov 17 – Clinics & lessons (MCG)", "Nov 12 – Shop & checkout", "Nov 11 – CraneWeb call", ["Summary", "Changes"]],
                     "*",
                 ],
             },
