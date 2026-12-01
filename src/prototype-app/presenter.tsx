@@ -87,7 +87,7 @@ const SCREEN_GROUPS: { label: string; items: [string, string][] }[] = [
             ["Gift Card · Confirmation (gift)", "#/profile/gift-cards/gift-card-bought:gift"],
             ["Gift Card · Confirmation (print)", "#/profile/gift-cards/gift-card-bought:print"],
             ["Gift Card · Confirmation (for me)", "#/profile/gift-cards/gift-card-bought:me"],
-            ["Gift Card Detail (barcode + QR)", "#/profile/gift-cards/gift-card:gc-new"],
+            ["Gift Card Detail (barcode)", "#/profile/gift-cards/gift-card:gc-new"],
             ["Appearance", "#/profile/appearance"],
             ["Community", "#/profile/community"],
             ["Kiosk Sign-In", "#/profile/kiosk-sign-in"],

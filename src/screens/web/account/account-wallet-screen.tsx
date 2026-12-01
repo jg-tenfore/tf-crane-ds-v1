@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Radio as AriaRadio, RadioGroup as AriaRadioGroup } from "react-aria-components";
-import { AlertCircle, CheckCircle, Gift01, Plus, QrCode01, Wallet02 } from "@untitledui/icons";
+import { AlertCircle, CheckCircle, Gift01, Plus, Scan, Wallet02 } from "@untitledui/icons";
 import { IconTile } from "@/components/base/card";
-import { QRCode } from "@/components/base/qr-code";
+import { UpcBarcode } from "@/components/gift-cards/upc-barcode";
 import { TextField } from "@/components/forms/text-field";
 import { Notice } from "@/components/feedback/notice";
 import { WebDialog } from "@/components/web/web-dialog";
@@ -13,7 +13,7 @@ import { GIFT_ORDER_DAY, giftOrdersIn } from "@/screens/web/checkout/checkout-da
 import { giftCardIdAt, orderById } from "@/screens/web/checkout/orders";
 import { usePunchCards } from "@/screens/web/punch-cards-store";
 import { useWebSession } from "@/screens/web/web-shell";
-import type { GolferPunchCard } from "@/data/punch-card-use";
+import { formatRegisterCode, registerCodeFor, type GolferPunchCard } from "@/data/punch-card-use";
 import { cx } from "@/utils/cx";
 import { BALANCE_ACTIVITY } from "./account-data";
 import { AccountLayout } from "./account-layout";
@@ -99,7 +99,7 @@ const PayDialog = ({ isOpen, onOpenChange, due, onPaid }: { isOpen: boolean; onO
     );
 };
 
-/* ---------- Punch card QR ---------- */
+/* ---------- Punch card code (older cards: one barcode, no QR) ---------- */
 
 const PunchQRDialog = ({ card: pc, onClose }: { card: PunchCard | null; onClose: () => void }) => (
     <WebDialog
@@ -116,8 +116,9 @@ const PunchQRDialog = ({ card: pc, onClose }: { card: PunchCard | null; onClose:
     >
         {pc && (
             <div className="flex flex-col items-center gap-3 pb-2">
-                <div className="rounded-lg bg-white p-3 ring-1 ring-secondary ring-inset">
-                    <QRCode value={`crane://punch-card/${pc.number}`} size={200} />
+                <div className="flex flex-col items-center rounded-lg bg-white px-5 pt-5 pb-4 text-black ring-1 ring-secondary ring-inset">
+                    <UpcBarcode value={registerCodeFor(pc.number)} className="h-[88px] w-[260px] max-w-full text-black" />
+                    <p className="mt-3 font-mono text-[20px] leading-7 font-semibold tracking-wide whitespace-nowrap tabular-nums">{formatRegisterCode(registerCodeFor(pc.number))}</p>
                 </div>
                 {pc.items.map((i) => (
                     <p key={i.name} className="text-md text-secondary">
@@ -295,8 +296,8 @@ export const AccountWalletScreen = ({
                                             <LinkButton href={punchCardPath(c.id)} size="sm" color="outline">
                                                 Details & history
                                             </LinkButton>
-                                            <WebButton size="sm" color="tinted" iconLeading={QrCode01} onPress={() => setCodeCard(c)}>
-                                                Show QR
+                                            <WebButton size="sm" color="tinted" iconLeading={Scan} onPress={() => setCodeCard(c)}>
+                                                Show code
                                             </WebButton>
                                         </>
                                     }
@@ -311,8 +312,8 @@ export const AccountWalletScreen = ({
                                     key={c.id}
                                     card={c}
                                     action={
-                                        <WebButton size="sm" color="tinted" iconLeading={QrCode01} onPress={() => setQrCard(c)}>
-                                            Show QR
+                                        <WebButton size="sm" color="tinted" iconLeading={Scan} onPress={() => setQrCard(c)}>
+                                            Show code
                                         </WebButton>
                                     }
                                 />

@@ -7,6 +7,7 @@ import { CourseLogo } from "@/screens/chrome/course-logo";
 import { cx } from "@/utils/cx";
 import { GiftArtCard, GiftArtThumb } from "./gift-art-card";
 import { UpcBarcode } from "./upc-barcode";
+import { TfLogo } from "@/components/foundations/logos";
 
 /**
  * The gift card purchase emails, laid out like the tf-emails template "Gift Cards › Purchase":
@@ -135,7 +136,10 @@ const EmailShell = ({
                     </div>
                     <div className="w-12 border-t border-secondary" aria-hidden="true" />
                     <div className="max-w-md">
-                        <p className="text-sm font-medium text-secondary">Powered by TenFore Golf.</p>
+                        <p className="flex items-center justify-center gap-2 text-sm font-medium text-secondary">
+                            Powered by
+                            <TfLogo tone="auto" height={18} />
+                        </p>
                         <p className="mt-1 text-sm text-tertiary">The next generation of golf course management. Simple, fast, cloud-based, and fully mobile. Built for golf. Built to last.</p>
                     </div>
                     <div className="flex gap-3">

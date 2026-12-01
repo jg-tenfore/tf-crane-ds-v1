@@ -47,6 +47,6 @@ export const Flow: Story = { render: () => <ProfileFlow /> };
 /**
  * Gift cards end to end: Gift Cards → Buy a gift card → Continue → Review and pay → Pay → the
  * confirmation → back to Gift Cards with the New card (for me) or the new row under Sent as gifts.
- * Tap a card for its barcode and QR.
+ * Tap a card for its barcode.
  */
 export const GiftCards: Story = { name: "Gift cards", render: () => <ProfileFlow stack={["profile", "gift-cards"]} /> };

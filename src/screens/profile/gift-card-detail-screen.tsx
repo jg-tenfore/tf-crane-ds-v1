@@ -40,8 +40,9 @@ const PlainCardFace = ({ value }: { value: number }) => (
 );
 
 /**
- * The barcode and QR for the Pro Shop counter. Always drawn black on white (both modes) with a
- * quiet zone, so a scanner reads it. 12-digit ids get a UPC-A barcode; other codes get the QR only.
+ * The code for the Pro Shop counter. Always drawn black on white (both modes) with a quiet zone,
+ * so a scanner reads it. One scannable code only (Justin, Dec 1): 12-digit ids get the UPC-A
+ * barcode, and older codes that can't be a UPC get a QR instead.
  */
 const ScanCodes = ({ code }: { code: string }) => {
     const upc = isUpc(code);
@@ -49,8 +50,8 @@ const ScanCodes = ({ code }: { code: string }) => {
         <div className="rounded-ios-card bg-white px-5 pt-5 pb-4 text-black shadow-ios-card ring-1 ring-secondary/60">
             {/* 260pt wide leaves the 9-module quiet zone either side inside the card's padding. */}
             {upc && <UpcBarcode value={code} className="mx-auto h-[88px] w-[260px] text-black" />}
-            <div className={upc ? "mt-4 flex items-center gap-4 border-t border-black/10 pt-4" : "flex flex-col items-center gap-3"}>
-                <QRCode value={code} size={upc ? 112 : 180} className="shrink-0 text-black" />
+            <div className={upc ? "mt-4 border-t border-black/10 pt-4" : "flex flex-col items-center gap-3"}>
+                {!upc && <QRCode value={code} size={180} className="shrink-0 text-black" />}
                 <div className={upc ? "min-w-0" : "text-center"}>
                     <div className="text-ios-footnote font-medium tracking-[0.02em] text-black/55 uppercase">Gift Card ID</div>
                     <div className="font-mono text-[22px] leading-7 font-semibold tracking-wide tabular-nums">{groupCode(code)}</div>
@@ -66,7 +67,7 @@ const findCard = (cards: WalletGiftCard[], id?: string) =>
     cards.find((c) => c.id === id) ?? WALLET_GIFT_CARDS.find((c) => c.id === id) ?? (id && !id.startsWith(NEW_CARD_ID) ? cards[0] : walletCardFrom(SAMPLE_SELF_ORDER));
 
 /**
- * Gift Card — the card face, balance, and the Gift Card ID as a UPC-A barcode and QR to scan at
+ * Gift Card — the card face, balance, and the Gift Card ID as a UPC-A barcode to scan at
  * the Pro Shop counter (the reason to open it on a phone), then what it's good for.
  */
 export const GiftCardDetailScreen = ({ id, card: cardProp }: GiftCardDetailScreenProps) => {

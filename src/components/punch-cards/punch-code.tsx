@@ -2,11 +2,10 @@ import { useState, type ReactNode } from "react";
 import { Button as AriaButton } from "react-aria-components";
 import { ChevronRight, Copy01 } from "@untitledui/icons";
 import { Button } from "@/components/base/button";
-import { QRCode } from "@/components/base/qr-code";
 import { useToast } from "@/components/feedback/toast";
 import { UpcBarcode } from "@/components/gift-cards/upc-barcode";
 import { BottomSheet } from "@/components/overlays/bottom-sheet";
-import { formatRegisterCode, punchQrValue, punchRegisterCode, punchesLeft, type GolferPunchCard } from "@/data/punch-card-use";
+import { formatRegisterCode, punchRegisterCode, punchesLeft, type GolferPunchCard } from "@/data/punch-card-use";
 import { cx } from "@/utils/cx";
 
 /** "Any round: 17 of 20 left · Large Range Bucket: 8 of 10 left": every item on the card, short. */
@@ -36,8 +35,8 @@ const CopyChip = ({ card }: { card: GolferPunchCard }) => {
 };
 
 /**
- * The card's fixed register code: UPC-A barcode, QR (the same 12 digits) and the digits in fours
- * with Copy. Always black on white, in both modes, with a quiet zone so a scanner reads it — on
+ * The card's fixed register code: the UPC-A barcode and the digits in fours with Copy. One
+ * scannable code only, no QR beside it (Justin, Dec 1). Always black on white, in both modes, with a quiet zone so a scanner reads it — on
  * screen, as a screenshot, or printed. Same layout as the gift card's ScanCodes.
  */
 export const PunchScanCodes = ({ card, className }: { card: GolferPunchCard; className?: string }) => {
@@ -47,7 +46,6 @@ export const PunchScanCodes = ({ card, className }: { card: GolferPunchCard; cla
             {/* 260pt wide leaves the 9-module quiet zone either side inside the card's padding. */}
             <UpcBarcode value={code} className="mx-auto h-[80px] w-[260px] text-black" />
             <div className="mt-4 flex items-center gap-4 border-t border-black/10 pt-4">
-                <QRCode value={punchQrValue(card)} size={104} className="shrink-0 text-black" />
                 <div className="min-w-0 flex-1">
                     <div className="text-ios-footnote font-medium tracking-[0.02em] text-black/55 uppercase">Punch card code</div>
                     <div className="font-mono text-[21px] leading-7 font-semibold tracking-wide tabular-nums">{formatRegisterCode(code)}</div>
@@ -69,7 +67,7 @@ export interface PunchCodeSheetProps {
 }
 
 /**
- * Show code — a full white sheet for the counter: a big QR, the barcode and the digits. The sheet
+ * Show code — a full white sheet for the counter: a big barcode and the digits. The sheet
  * stays white in Warm Dark too, the closest a web prototype gets to turning the brightness up.
  */
 export const PunchCodeSheet = ({ card, isOpen, onOpenChange, note }: PunchCodeSheetProps) => {
@@ -78,8 +76,7 @@ export const PunchCodeSheet = ({ card, isOpen, onOpenChange, note }: PunchCodeSh
         <BottomSheet isOpen={isOpen} onOpenChange={onOpenChange} title={card.name} detent="full" className="bg-white text-black [&_h2]:text-black">
             <div className="flex flex-col items-center gap-5 px-6 pt-5 pb-8 text-center text-black">
                 <p className="text-ios-subheadline text-black/60">{note ?? "Show this at the Pro Shop. They scan it or key in the code."}</p>
-                <QRCode value={punchQrValue(card)} size={220} className="text-black" />
-                <UpcBarcode value={code} className="h-[84px] w-[280px] text-black" />
+                <UpcBarcode value={code} className="h-[120px] w-[300px] max-w-full text-black" />
                 <div className="flex flex-col items-center gap-2">
                     <div className="font-mono text-[30px] leading-9 font-semibold tracking-wider tabular-nums">{formatRegisterCode(code)}</div>
                     <CopyChip card={card} />
@@ -109,7 +106,7 @@ export interface PunchCodeRowProps {
     className?: string;
 }
 
-/** Compact receipt row: a small QR, what it's for, the code, and a tap to the full code sheet. */
+/** Compact receipt row: a small barcode, what it's for, the code, and a tap to the full code sheet. */
 export const PunchCodeRow = ({ card, title, detail, sheetNote, initialOpen = false, className }: PunchCodeRowProps) => {
     const [open, setOpen] = useState(initialOpen);
     return (
@@ -121,8 +118,8 @@ export const PunchCodeRow = ({ card, title, detail, sheetNote, initialOpen = fal
                     className,
                 )}
             >
-                <span className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-white p-1 ring-1 ring-secondary">
-                    <QRCode value={punchQrValue(card)} size={48} className="text-black" />
+                <span className="flex h-14 w-[76px] shrink-0 items-center justify-center rounded-lg bg-white px-1.5 ring-1 ring-secondary">
+                    <UpcBarcode value={punchRegisterCode(card)} className="h-9 w-full text-black" />
                 </span>
                 <span className="min-w-0 flex-1">
                     <span className="block text-ios-headline text-primary">{title}</span>

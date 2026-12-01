@@ -10,7 +10,7 @@ const meta: Meta = {
         docs: {
             description: {
                 component:
-                    "Recreates **IMG_8577** (balance, code and spend categories; expired cards are dimmed) and the empty state **IMG_2189**, plus the Nov 25 gift card flow: **Buy a gift card** (the row and the **+** push the builder), card art, a green **New** pill on a card just bought, and **Sent as gifts** (Sent or Ready to print). Tapping a card opens it with its barcode and QR. The references were captured in Warm Dark — flip the toolbar Theme to compare.",
+                    "Recreates **IMG_8577** (balance, code and spend categories; expired cards are dimmed) and the empty state **IMG_2189**, plus the Nov 25 gift card flow: **Buy a gift card** (the row and the **+** push the builder), card art, a green **New** pill on a card just bought, and **Sent as gifts** (Sent or Ready to print). Tapping a card opens it with its barcode. The references were captured in Warm Dark — flip the toolbar Theme to compare.",
             },
         },
     },

@@ -6,8 +6,13 @@ import { Panel, WebPage } from "@/components/web/web-layout";
 import type { ShopProduct } from "@/data/shop";
 import { CourseLogo } from "@/screens/chrome/course-logo";
 import { useWebSession, WebShell } from "@/screens/web/web-shell";
+import { WebLink } from "@/components/web/web-router";
+import { BrandedPunchCard } from "@/components/punch-cards/branded-punch-card";
+import { clubProfileFor } from "@/data/club-profiles";
+import { punchLookFor } from "@/data/punch-card-designs";
+import { punchesLeft, type PunchItem } from "@/data/punch-card-use";
+import { usePunchCards } from "@/screens/web/punch-cards-store";
 import { AddedNotice, useAddToCart } from "./add-to-cart";
-import { PunchCardFace } from "./card-tiles";
 import { Breadcrumb } from "./shop-nav";
 import { money, StarRating, WebButton } from "./shop-ui";
 
@@ -103,10 +108,21 @@ const DetailRow = ({ label, value, emphasis }: { label: string; value: ReactNode
     </div>
 );
 
-/** /shop/punch-cards — pick a pack, see per-round savings, add to cart; shows your active card. */
+/**
+ * /shop/punch-cards — pick a pack, see per-round savings, add to cart; shows your active card. The card
+ * is drawn in the course's own punch card design (Explorations › Club customization › Punch cards): its
+ * palette, logo and name, in the design and punch style the course picked in Buck.
+ */
 export const PunchCardPage = ({ initialRounds = 20, hasActiveCard = true }: { initialRounds?: number; hasActiveCard?: boolean }) => {
     const [rounds, setRounds] = useState(initialRounds);
+    const { course } = useWebSession();
+    const profile = clubProfileFor(course.id);
+    const look = punchLookFor(course.id);
+    const { cards } = usePunchCards();
+    // The golfer's card with rounds on it, for "Your active card".
+    const active = cards.map((c) => ({ card: c, item: c.items.find((i) => i.kind === "round") })).find((x) => x.item);
     const pack = PUNCH_PACKS.find((p) => p.rounds === rounds) ?? PUNCH_PACKS[PUNCH_PACKS.length - 1];
+    const packItem: PunchItem = { id: `pack-${pack.rounds}`, kind: "round", label: "Any round", total: pack.rounds, used: 0 };
     const perRound = pack.price / pack.rounds;
     const save = WALK_UP * pack.rounds - pack.price;
     const { add, added, dismissAdded, dialog } = useAddToCart();
@@ -114,8 +130,8 @@ export const PunchCardPage = ({ initialRounds = 20, hasActiveCard = true }: { in
     return (
         <PageScaffold crumb="Punch Cards">
             <div>
-                <div className="flex min-h-[280px] items-center justify-center rounded-xl bg-primary p-6 ring-1 ring-secondary ring-inset @tablet:min-h-[380px] @tablet:p-10">
-                    <PunchCardFace rounds={pack.rounds} title={`${pack.rounds}-Round Green Fee Card`} className="max-w-[420px] bg-secondary" />
+                <div className="flex min-h-[280px] items-center justify-center rounded-xl bg-secondary p-6 ring-1 ring-secondary ring-inset @tablet:min-h-[380px] @tablet:p-10">
+                    <BrandedPunchCard profile={profile} look={look} item={packItem} title={`${pack.rounds}-Round Card`} className="max-w-[440px]" />
                 </div>
                 <div role="radiogroup" aria-label="Rounds" className="mt-4 grid grid-cols-3 gap-3">
                     {PUNCH_PACKS.map((p) => {
@@ -167,21 +183,23 @@ export const PunchCardPage = ({ initialRounds = 20, hasActiveCard = true }: { in
                     title="How it works"
                     items={[
                         "One round is punched automatically each time you check in",
-                        "Show your QR code in the Crane app at the register — nothing extra to pay",
+                        "Show your card's barcode in the Crane app at the register — nothing extra to pay",
                         `Save ${money(WALK_UP - perRound)} per round versus the ${money(WALK_UP)} walk-up rate`,
                         "Valid for one year from purchase",
                     ]}
                 />
 
-                {hasActiveCard && (
+                {hasActiveCard && active?.item && (
                     <Panel title="Your active card" className="mt-8" bodyClassName="p-5">
-                        <PunchCardFace rounds={10} used={4} title="10-Round Green Fee Card" className="bg-secondary" />
+                        <BrandedPunchCard profile={profile} look={look} item={active.item} title={active.card.name} number={active.card.number} />
                         <div className="mt-4 divide-y divide-border-secondary">
-                            <DetailRow label="Card number" value={<span className="font-mono">#SG-10-4821</span>} />
-                            <DetailRow label="Rate" value={`${money(54)} / round`} />
-                            <DetailRow label="Expires" value="May 2, 2027" />
-                            <DetailRow label="Rounds remaining" value="6 of 10" emphasis />
+                            <DetailRow label="Card number" value={<span className="font-mono">#{active.card.number}</span>} />
+                            <DetailRow label="Expires" value={active.card.expires.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} />
+                            <DetailRow label="Rounds remaining" value={`${punchesLeft(active.item)} of ${active.item.total}`} emphasis />
                         </div>
+                        <WebLink href={`/account/wallet/punch-cards/${active.card.id}`} className="mt-3 inline-flex rounded text-sm font-semibold text-brand-secondary hover:underline focus-visible:ring-4 focus-visible:ring-brand-300/60 focus-visible:outline-none">
+                            Details & history
+                        </WebLink>
                     </Panel>
                 )}
             </div>

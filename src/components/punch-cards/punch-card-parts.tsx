@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Check, Ticket01 } from "@untitledui/icons";
-import { punchesLeft, type PunchItem } from "@/data/punch-card-use";
+import { punchesLeft, punchSlots, type PunchItem, type PunchSlotState } from "@/data/punch-card-use";
 import { cx } from "@/utils/cx";
 
-type DotState = "used" | "held" | "pending" | "left";
+type DotState = PunchSlotState;
 
 const dotClass: Record<DotState, string> = {
     /** Spent: solid brand with a white check. */
@@ -60,12 +60,7 @@ export const PunchDots = ({ item, pending = 0, size = "md", legend = true, class
     const held = item.held ?? 0;
     const left = punchesLeft(item);
     const pend = Math.min(pending, left);
-    const states: DotState[] = [
-        ...Array<DotState>(item.used).fill("used"),
-        ...Array<DotState>(held).fill("held"),
-        ...Array<DotState>(pend).fill("pending"),
-        ...Array<DotState>(left - pend).fill("left"),
-    ].slice(0, item.total);
+    const states: DotState[] = punchSlots(item, pending);
     const label = `${item.used} of ${item.total} punches used${held ? `, ${held} held` : ""}${pend ? `, ${pend} for this booking` : ""}, ${left - pend} left`;
 
     return (

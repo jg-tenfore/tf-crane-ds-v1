@@ -37,8 +37,8 @@ export const CraneAppIcon = ({ size = 64, masked = true, className }: CraneAppIc
 );
 
 export interface TfLogoProps {
-    /** `color` = green mark + dark wordmark. */
-    tone?: "color" | "black" | "white";
+    /** `color` = green mark + dark wordmark. `auto` = color in light mode, white in dark (two images, one hidden). */
+    tone?: "color" | "black" | "white" | "auto";
     /** `wordmark` = horizontal TenFore logo; `mark` = square badge. */
     variant?: "wordmark" | "mark";
     height?: number;
@@ -47,6 +47,13 @@ export interface TfLogoProps {
 
 /** TenFore Golf logo — the parent brand shown on sign-in and "Powered by" lockups. */
 export const TfLogo = ({ tone = "color", variant = "wordmark", height = 28, className }: TfLogoProps) => {
+    if (tone === "auto")
+        return (
+            <>
+                <TfLogo tone="color" variant={variant} height={height} className={cx("dark:hidden", className)} />
+                <TfLogo tone="white" variant={variant} height={height} className={cx("hidden dark:inline-block", className)} />
+            </>
+        );
     const src =
         variant === "mark"
             ? tone === "white" ? BRAND_ASSETS.tfSquareWhite : tone === "black" ? BRAND_ASSETS.tfSquareBlack : BRAND_ASSETS.tfSquareColor
