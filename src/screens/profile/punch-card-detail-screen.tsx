@@ -95,7 +95,7 @@ export interface PunchCardDetailScreenProps {
 }
 
 /**
- * Punch Card — the card, what's left on each item, its fixed register code (QR, barcode, digits) for
+ * Punch Card — the card, what's left on each item, its fixed register code (barcode and digits) for
  * the Pro Shop, and its history by month. Activity in the prototype (an order with a punch, a bay held
  * or cancelled) appears at the top.
  */

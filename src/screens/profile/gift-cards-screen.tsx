@@ -67,7 +67,7 @@ const PurchaseNotice = ({ purchase, onClose }: { purchase: GiftPurchase; onClose
 
 /**
  * Gift Cards — your cards (balance, code, spend categories; expired cards dimmed) and the gifts
- * you've sent. Buy a gift card pushes the builder; tapping a card opens it with its barcode and QR.
+ * you've sent. Buy a gift card pushes the builder; tapping a card opens it with its barcode.
  */
 export const GiftCardsScreen = ({ cards: cardsProp, sent: sentProp, notice: noticeProp }: GiftCardsScreenProps) => {
     const { push } = useStack();

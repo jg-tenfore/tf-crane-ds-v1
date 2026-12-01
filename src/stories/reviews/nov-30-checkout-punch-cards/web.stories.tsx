@@ -23,7 +23,7 @@ const meta: Meta = {
                     "**1. Checkout.** A Large Range Bucket is covered automatically: the line shows \"Punch card · 1 punch\" and $0.00, with a switch to save the punch and pay instead. Tax, fees and discounts apply to what's left. At $0 there's no card step and the button says **Complete order**. Range buckets are picked up at the Pro Shop, so their orders are pickup only.\n\n" +
                     "**2. Tee times.** Nothing is redeemed online. The tee sheet, checkout, confirmation and My Rounds remind the golfer they have rounds on a card; the pro shop takes the punch at check-in.\n\n" +
                     "**3. Simulator bays.** **1 punch per reservation, any length** (Justin's Nov 30 rule: a 90-minute booking still uses 1). The punch is held when the bay is booked, so a member can't book more bays than punches. The booking panel shows the punches as dots (used, held, left) and lists the bookings already holding one. With none left, the golfer pays and can buy another card. Cancel at least 24 hours ahead and the punch comes back; later, or a no-show, uses it. Each booking has its own page (`/activities/reservations/<id>`), linked from Account › Activity and the Wallet.\n\n" +
-                    "**5. Follow-up.** Each card has a page (Wallet › Details & history): what's left, the card's fixed register code (UPC-A barcode, QR, 12 digits, Copy; the Pro Shop scans it or keys it in) and its history by month. Receipts, the tee time confirmation and the bay booking page carry a compact code. Bays get a \"Use a punch\" switch while punches remain; off, the bay is paid by card and nothing is held. Every cart, checkout and booking names the card and what's left after.\n\n" +
+                    "**5. Follow-up.** Each card has a page (Wallet › Details & history): what's left, the card's fixed register code (UPC-A barcode, 12 digits, Copy; no QR beside the barcode, Dec 1; the Pro Shop scans it or keys it in) and its history by month. Receipts, the tee time confirmation and the bay booking page carry a compact code. Bays get a \"Use a punch\" switch while punches remain; off, the bay is paid by card and nothing is held. Every cart, checkout and booking names the card and what's left after.\n\n" +
                     "Every story runs on the app's router, so the buttons click through.",
             },
         },
@@ -250,7 +250,7 @@ const GOLF_RANGE = punchCardPath("pc-golf-range");
 
 export const PunchCardDetail: Story = {
     name: "5a. Punch card · details & history",
-    parameters: caption("Opened from the Wallet tile. What's left on each item, the card's code for the register (barcode, QR, 12 digits, Copy), and its history by month with −1 / +1 chips and what was left after."),
+    parameters: caption("Opened from the Wallet tile. What's left on each item, the card's code for the register (barcode, 12 digits, Copy), and its history by month with −1 / +1 chips and what was left after."),
     render: () => <App path={GOLF_RANGE} />,
 };
 

@@ -19,7 +19,7 @@ import { ProfileStack } from "@/stories/profile-account/profile-story-helpers";
  *    completes without a card.
  * 2. **Tee times** — nothing is redeemed in the app. Configure Booking, the Booking Summary and Tee Time
  *    Details say the golfer has rounds on a card to use at check-in.
- * Follow-up (Nov 30): each card opens a detail screen with its fixed register code (QR, UPC-A barcode and
+ * Follow-up (Nov 30): each card opens a detail screen with its fixed register code (UPC-A barcode and
  * 12 digits, the same every time) and its history by month; receipts carry a compact code row that
  * opens Show code; bays get a "Use a punch" switch while punches remain.
  *

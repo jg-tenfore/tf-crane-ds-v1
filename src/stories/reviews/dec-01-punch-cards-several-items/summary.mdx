@@ -1,0 +1,87 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Banner, Callout, DocLink, DocPage, DocTable, Pill, Section, Status } from "../../docs-kit/docs-kit";
+
+<Meta title="Reviews/Dec 1 – Punch cards on several items/Summary" />
+
+<DocPage>
+
+<Banner
+    eyebrow="Review · Dec 1, 2026"
+    title="One punch card, several items in the cart"
+    pills={<><Pill>Crane Web · iPhone app</Pill><Pill>Checked with Fox and Buck</Pill><Pill tone="mint">3 options to choose from</Pill></>}
+    actions={<><DocLink to="reviews-dec-1-punch-cards-on-several-items-crane-web--option-1-default">Crane Web options</DocLink><DocLink to="reviews-dec-1-punch-cards-on-several-items-iphone-app--option-1-default">iPhone options</DocLink></>}
+>
+    "What if I have a punch card that covers multiple items in the cart? I want to use it for the range bucket but I don't want to use it on a lesson. The toggle of use punch card as a whole will not work." (Justin, Dec 1.) The iPhone cart and Fox's checkout both had one switch for the whole order. Here are three ways to let the golfer choose per item, built on Crane Web and the iPhone app with the same cart and the same math.
+</Banner>
+
+<Section title="The case" intro="The same cart in every option.">
+<DocTable
+    columns={["", "Detail"]}
+    widths={["24%", "76%"]}
+    rows={[
+        [<strong>The card</strong>, "Golf & Range Card #19581 with three items: Any round (17 of 20 left), Large Range Bucket (8 of 10) and Any pro · 45 min lesson (3 of 4). The lesson item is defined the way Buck's builder defines one: 1 punch = 1 lesson up to 45 minutes."],
+        [<strong>The cart</strong>, "2 × Large Range Bucket ($14), 1 × 45-Minute Private with Sam Rivera ($90), and a sleeve of Titleist Pro V1 ($17.99) that no card covers."],
+        [<strong>What Justin wants</strong>, "Punch both buckets, pay for the lesson: 2 punches, $109.11 to pay. With everything punched it's 3 punches and $19.11."],
+    ]}
+/>
+</Section>
+
+<Section title="Three options">
+<DocTable
+    columns={["Option", "How it works", "Good", "Watch out for"]}
+    widths={["17%", "39%", "22%", "22%"]}
+    rows={[
+        [<><strong>1. A switch on each item</strong><br /><DocLink to="reviews-dec-1-punch-cards-on-several-items-crane-web--option-1-default">Web</DocLink> · <DocLink to="reviews-dec-1-punch-cards-on-several-items-iphone-app--option-1-default">iPhone</DocLink></>, "Every line a card covers has its own \"Use a punch\" switch, on by default. A line with more than one (2 buckets) also gets a small stepper, so the golfer can punch 1 and pay for 1. No switch for the whole order.", "Obvious, right where the item is. Matches Crane Web's Nov 30 checkout. Nothing new for Buck to store.", "Long carts get busy. Easy to miss that the lesson used a punch, since it's on by default."],
+        [<><strong>2. Choose at payment</strong><br /><DocLink to="reviews-dec-1-punch-cards-on-several-items-crane-web--option-2-default">Web</DocLink> · <DocLink to="reviews-dec-1-punch-cards-on-several-items-iphone-app--option-2-default">iPhone</DocLink></>, "The punch card is a way to pay, next to the saved card. It opens one checklist of the items it can cover, each with a check and a stepper, and a running total. The cart lines just show the result.", "One place to decide, with the total right there. Reads like paying with a gift card. Scales to big carts.", "One more step. The choice is away from the item it affects."],
+        [<><strong>3. Ask for the big ones</strong><br /><DocLink to="reviews-dec-1-punch-cards-on-several-items-crane-web--option-3-asking">Web</DocLink> · <DocLink to="reviews-dec-1-punch-cards-on-several-items-iphone-app--option-3-asking">iPhone</DocLink></>, "Each card item has a rule: apply automatically, ask me, or not online. Everyday items (buckets) apply on their own; lessons ask once in the cart: \"Use a lesson punch? 3 of 4 left · Use 1 punch / Pay $90\". The rules are on the card's page.", "Right by default for most carts, with no work for the golfer. A lesson is never punched by surprise.", "Needs a new setting in Buck (and a place for the golfer's own choice). More to explain."],
+    ]}
+/>
+
+<Callout title="Recommendation (with Buck)">
+    Option 1's switches everywhere, preset by option 3's rule. The course sets the rule once per card item in Buck: range buckets apply automatically, lessons start off ("Ask"), and "Pro Shop only" items show a locked note. It fixes Justin's case with one tap or none, nothing is punched by surprise, and the stepper covers "1 of my 2 buckets". Buck's session suggested the same combination. Option 2 is the better fit if carts with many covered items become common.
+</Callout>
+</Section>
+
+<Section title="What it means for Buck" intro="Buck is the backend: courses build punch cards there and staff redeem them. Checked with the TF Buck DS session against Punch Cards V2 (the 3A builder), the owned-cards report and the Bay Sheet.">
+<DocTable
+    columns={["", "Today in Buck", "What the options need"]}
+    widths={["20%", "40%", "40%"]}
+    rows={[
+        [<strong>Card items</strong>, "{ kind, punches, target, duration }. Target is one product, transport type, activity, clinic or pro, or a whole category (\"Any product\", \"Any pro\"). Lessons and activities have minutes per punch. Price, tax, courses and expiry are on the whole card; there's no value per punch.", "Nothing new for options 1 and 2: a cart line matches an item by kind and target (and length). Match a specific item before an \"Any\" one."],
+        [<strong>How a punch applies</strong>, "No setting. The Bay Sheet has one \"Use punch card\" toggle for the whole booking, the same pattern Justin is pushing back on.", <>Option 3 (and the recommendation) needs one field per card item, in step 2 of Add Item: <strong>When it's used</strong>: Automatically / Ask the golfer / Only at the counter. Optional: a limit per order.</>],
+        [<strong>Redemptions</strong>, "Only awarded and used counts per item. Staff correct Used by hand; the card's history logs edits and transfers, not redemptions.", "A redemption ledger, one entry per order line: card, item, punches, order and line, booking if any, online or counter, who, when. A refund or a cancel in time writes a reversal that returns the punch (Crane's 24-hour bay rule)."],
+        [<strong>Lessons</strong>, "Usually prepaid with lesson packages: credits tied to a pro and a lesson type, separate from punch cards. Punch cards can carry lesson items too.", "Two ways to prepay one lesson. Checkout should say which one it's using; which wins when both cover it is open."],
+        [<strong>Two cards, one item</strong>, "Nothing stops a golfer owning two cards that both cover range buckets; no rule for which goes first.", "Suggest: the card that expires first. Shown on the line (\"Golf & Range Card\")."],
+        [<strong>Partial cover</strong>, "Only time-based items split (a bay charges the hours a punch doesn't cover).", "A 60-minute lesson on a 45-minute punch isn't covered in these mocks; splitting it would need a value per punch."],
+    ]}
+/>
+</Section>
+
+<Section title="Kept from Nov 30">
+<DocTable
+    columns={["Rule", "Still true"]}
+    widths={["30%", "70%"]}
+    rows={[
+        ["Lines share an item's punches", "Two bucket lines can't both take the last punch; the first line in the cart gets it."],
+        ["A $0 total needs no card", "The button reads Complete order."],
+        ["Punched lines aren't taxed", "Tax is on what's charged for goods; lessons aren't taxed in this mock."],
+        ["Bays and tee times", "Unchanged: bays hold one punch per booking, tee times are punched at check-in."],
+    ]}
+/>
+</Section>
+
+<Section title="Questions for Justin">
+<DocTable
+    columns={["Question", "Why it matters"]}
+    widths={["45%", "55%"]}
+    rows={[
+        ["Which option, or 1 now and 3 later?", "Decides whether Buck needs the new setting."],
+        ["Should lessons start off or on in option 1?", "On is consistent; off avoids spending a lesson punch by surprise."],
+        ["Who sets option 3's rule: the course, the golfer, or the course with a golfer override?", "Buck suggests a course default per card item; a golfer override needs storing per owned card."],
+        ["Should Buck build the \"When it's used\" field and the redemption ledger?", "The Buck session can add both to the 3A builder and the customer card screen when asked."],
+        ["Punch card or lesson package for lessons?", "Buck has both; checkout needs a rule when a golfer owns both."],
+    ]}
+/>
+</Section>
+
+</DocPage>

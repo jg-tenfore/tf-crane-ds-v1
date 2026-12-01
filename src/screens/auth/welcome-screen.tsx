@@ -47,8 +47,7 @@ export const WelcomeScreen = ({ onSocial }: WelcomeScreenProps) => {
 
                 <div className="mt-5 flex items-center justify-center gap-2 pb-2">
                     <span className="text-ios-caption1 text-quaternary">Powered by</span>
-                    <TfLogo height={16} className="dark:hidden" />
-                    <TfLogo height={16} tone="white" className="hidden dark:block" />
+                    <TfLogo height={16} tone="auto" />
                 </div>
             </div>
         </Screen>

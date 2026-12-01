@@ -25,7 +25,7 @@ import {
 } from "@untitledui/icons";
 import { cx } from "@/utils/cx";
 import { Button } from "@/components/base/button";
-import { CraneAppIcon } from "@/components/foundations/logos";
+import { CraneAppIcon, TfLogo } from "@/components/foundations/logos";
 import { useWebFrame } from "@/components/web/web-frame";
 import { useWebRouter, WebLink } from "@/components/web/web-router";
 import type { Course } from "@/data/crane";
@@ -176,8 +176,9 @@ export const AuthBrandPanel = ({
           <div className="text-sm font-semibold text-primary_on-brand">
             Same account as the Crane app
           </div>
-          <div className="text-sm text-tertiary_on-brand">
-            Powered by TenFore Golf
+          <div className="mt-1 flex items-center gap-2 text-sm text-tertiary_on-brand">
+            Powered by
+            <TfLogo tone="white" height={14} />
           </div>
         </div>
       </div>

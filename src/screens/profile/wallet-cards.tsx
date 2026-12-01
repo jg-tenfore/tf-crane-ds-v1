@@ -125,7 +125,7 @@ export const giftCardStatus = (card: GiftCard): WalletStatus => {
 export interface GiftCardItemProps {
     /** `designId` shows the card's art instead of the gift icon; `isNew` adds the green "New" pill. */
     card: GiftCard & { designId?: string; isNew?: boolean };
-    /** Opens the card (detail with the barcode and QR). Adds a chevron. */
+    /** Opens the card (detail with the barcode). Adds a chevron. */
     onPress?: () => void;
 }
 

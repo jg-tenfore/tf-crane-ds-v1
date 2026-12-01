@@ -2,14 +2,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Check, Copy01 } from "@untitledui/icons";
 import { Button as AriaButton } from "react-aria-components";
 import { cx } from "@/utils/cx";
-import { QRCode } from "@/components/base/qr-code";
 import { UpcBarcode } from "@/components/gift-cards/upc-barcode";
-import { formatRegisterCode, punchQrValue, punchRegisterCode, type GolferPunchCard } from "@/data/punch-card-use";
+import { formatRegisterCode, punchRegisterCode, type GolferPunchCard } from "@/data/punch-card-use";
 
 /**
  * A punch card's code at the register (Nov 30 follow-up, the same formula as Fox): one fixed
- * 12-digit code per card, as a UPC-A barcode, a QR holding the same digits, and the digits in fours.
- * It works printed or as a screenshot; the Pro Shop scans it or keys it in. Like the gift card's
+ * 12-digit code per card, as a UPC-A barcode and the digits in fours. One scannable code only: no QR
+ * next to the barcode (Justin, Dec 1). It works printed or as a screenshot; the Pro Shop scans it or keys it in. Like the gift card's
  * code it's always black on white, in both modes, so a scanner reads it.
  */
 
@@ -42,7 +41,7 @@ export const CopyCodeButton = ({ code, className }: { code: string; className?: 
     );
 };
 
-/** The full code for the punch card page: barcode, QR, the digits in large type, Copy. */
+/** The full code for the punch card page: the barcode, the digits in large type, Copy. */
 export const RegisterCodeFull = ({ card, caption }: { card: GolferPunchCard; caption: ReactNode }) => {
     const code = punchRegisterCode(card);
     return (
@@ -50,8 +49,7 @@ export const RegisterCodeFull = ({ card, caption }: { card: GolferPunchCard; cap
             {/* 260 wide keeps the quiet zone either side inside the padding. */}
             <UpcBarcode value={code} className="h-[88px] w-[260px] max-w-full text-black" />
             <div className="mt-4 flex w-full flex-col items-center border-t border-black/10 pt-4">
-                <QRCode value={punchQrValue(card)} size={128} className="text-black" />
-                <p className="mt-3 text-xs font-medium tracking-[0.02em] text-black/55 uppercase">Punch card code</p>
+                <p className="text-xs font-medium tracking-[0.02em] text-black/55 uppercase">Punch card code</p>
                 <p className="font-mono text-[22px] leading-7 font-semibold tracking-wide whitespace-nowrap tabular-nums">{formatRegisterCode(code)}</p>
                 <CopyCodeButton code={code} className="mt-2" />
             </div>
@@ -60,12 +58,13 @@ export const RegisterCodeFull = ({ card, caption }: { card: GolferPunchCard; cap
     );
 };
 
-/** A small code for receipts and booking pages: QR, the digits, a one-line caption, Copy. */
+/** A small code for receipts and booking pages: a small barcode, the digits, a one-line caption, Copy. */
 export const RegisterCodeCompact = ({ card, caption, className }: { card: GolferPunchCard; caption: ReactNode; className?: string }) => {
     const code = punchRegisterCode(card);
     return (
         <div className={cx("flex flex-wrap items-center gap-3 rounded-lg bg-white p-3 text-black ring-1 ring-secondary ring-inset", className)}>
-            <QRCode value={punchQrValue(card)} size={76} className="shrink-0 text-black" />
+            {/* 140 wide is about 1.5px a module: still scans from a phone screen. */}
+            <UpcBarcode value={code} className="h-[56px] w-[140px] shrink-0 text-black" />
             <div className="min-w-0 flex-1 basis-40">
                 <p className="text-[11px] font-medium tracking-[0.02em] text-black/55 uppercase">{card.name} code</p>
                 <p className="font-mono text-md font-semibold tracking-wide tabular-nums">{formatRegisterCode(code)}</p>

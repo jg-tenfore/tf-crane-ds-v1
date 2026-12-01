@@ -5,6 +5,7 @@ import { CourseLogo } from "@/screens/chrome/course-logo";
 import { WebOrgLogo } from "./web-header";
 import { orgCourses, type WebOrg } from "./web-org";
 import { WebLink } from "./web-router";
+import { TfLogo } from "@/components/foundations/logos";
 
 /** Organization footer (e.g. MCG): org name + location, its courses, contact, Powered by TenFore Golf. */
 const OrgFooter = ({ org }: { org: WebOrg }) => (
@@ -34,7 +35,9 @@ const OrgFooter = ({ org }: { org: WebOrg }) => (
             </div>
             <div className="@tablet:text-right">
                 <div className="caps text-quaternary">Powered by</div>
-                <p className="mt-3 text-lg font-semibold text-primary">TenFore Golf</p>
+                <div className="mt-3">
+                    <TfLogo tone="auto" height={26} />
+                </div>
             </div>
         </div>
         <div className="mx-auto max-w-web border-t border-secondary px-4 py-5 text-sm text-quaternary @tablet:px-8">© 2026 {org.name}</div>
@@ -74,7 +77,9 @@ export const WebFooter = ({ course, org }: { course: Course; org?: WebOrg | null
                 </div>
                 <div className="@tablet:text-right">
                     <div className="caps text-quaternary">Powered by</div>
-                    <p className="mt-3 text-lg font-semibold text-primary">TenFore Golf</p>
+                    <div className="mt-3">
+                        <TfLogo tone="auto" height={26} />
+                    </div>
                 </div>
             </div>
             <div className="mx-auto max-w-web border-t border-secondary px-4 py-5 text-sm text-quaternary @tablet:px-8">

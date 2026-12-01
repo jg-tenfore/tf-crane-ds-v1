@@ -68,7 +68,7 @@ const preview: Preview = {
                         ["Screen index", "Home", "Instruction", "Instructors", "Booking", "Packages & credits", "*"],
                     ],
                     "Explorations",
-                    ["Club customization", ["Overview", "Palettes", "Club home", "App appearance (Buck)", "*"], "*"],
+                    ["Club customization", ["Overview", "Palettes", "Club home", "App appearance (Buck)", "Punch cards", "*"], "*"],
                     "Design System",
                     [
                         "Styles",
@@ -79,7 +79,7 @@ const preview: Preview = {
                         ["Foundations", "Components"],
                     ],
                     "Reviews",
-                    ["Nov 30 – Checkout punch cards", ["Summary", "Crane Web", "iPhone app"], "Nov 25 – Gift cards", "Nov 17 – Clinics & lessons (MCG)", "Nov 12 – Shop & checkout", "Nov 11 – CraneWeb call", ["Summary", "Changes"]],
+                    ["Dec 1 – Punch cards on several items", ["Summary", "Crane Web", "iPhone app"], "Nov 30 – Checkout punch cards", ["Summary", "Crane Web", "iPhone app"], "Nov 25 – Gift cards", "Nov 17 – Clinics & lessons (MCG)", "Nov 12 – Shop & checkout", "Nov 11 – CraneWeb call", ["Summary", "Changes"]],
                     "*",
                 ],
             },

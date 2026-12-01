@@ -78,6 +78,26 @@ export const GOLFER_PUNCH_CARDS_SIM_EMPTY: GolferPunchCard[] = GOLFER_PUNCH_CARD
 /** Punches still available: not used and not held by an upcoming reservation. */
 export const punchesLeft = (i: PunchItem) => Math.max(0, i.total - i.used - (i.held ?? 0));
 
+/** What one punch on a card item is doing, in the order the dots draw them. */
+export type PunchSlotState = "used" | "held" | "pending" | "left";
+
+/**
+ * One state per punch on an item, in order: used, held by an upcoming reservation, this booking (not
+ * made yet), then left. Every punch visual (PunchDots, the branded card designs) draws from this, so
+ * they can't disagree. `pending` is capped at what's left.
+ */
+export const punchSlots = (item: PunchItem, pending = 0): PunchSlotState[] => {
+    const held = item.held ?? 0;
+    const left = punchesLeft(item);
+    const pend = Math.min(pending, left);
+    return [
+        ...Array<PunchSlotState>(item.used).fill("used"),
+        ...Array<PunchSlotState>(held).fill("held"),
+        ...Array<PunchSlotState>(pend).fill("pending"),
+        ...Array<PunchSlotState>(left - pend).fill("left"),
+    ].slice(0, item.total);
+};
+
 /** "17 of 20 left". */
 export const punchesLeftLabel = (i: PunchItem) => `${punchesLeft(i)} of ${i.total} left`;
 
@@ -127,11 +147,14 @@ export const punchReturnedOnCancel = (startsAt: Date, now: Date = TODAY) => star
 
 /**
  * The 12-digit code the register scans or the cashier types in: "49" + the card number padded to
- * 9 digits, plus a UPC-A check digit (see src/components/gift-cards/upc-barcode.tsx). The QR code
- * carries the same digits, so either one finds the card.
+ * 9 digits, plus a UPC-A check digit (see src/components/gift-cards/upc-barcode.tsx). Shown as one
+ * barcode plus the digits: no QR beside it (Justin, Dec 1).
  */
-export const punchRegisterCode = (card: GolferPunchCard) => {
-    const d11 = `49${card.number.padStart(9, "0")}`;
+export const punchRegisterCode = (card: Pick<GolferPunchCard, "number">) => registerCodeFor(card.number);
+
+/** The register code for a card number (also used by older wallet cards that only carry a number). */
+export const registerCodeFor = (cardNumber: string) => {
+    const d11 = `49${cardNumber.padStart(9, "0")}`;
     const digits = d11.split("").map(Number);
     const odd = digits.filter((_, i) => i % 2 === 0).reduce((a, b) => a + b, 0);
     const even = digits.filter((_, i) => i % 2 === 1).reduce((a, b) => a + b, 0);
@@ -141,8 +164,6 @@ export const punchRegisterCode = (card: GolferPunchCard) => {
 /** "4900 0019 5813": grouped in fours for typing into the register. */
 export const formatRegisterCode = (code: string) => code.replace(/(\d{4})(?=\d)/g, "$1 ");
 
-/** What the QR code holds: the same digits as the barcode. */
-export const punchQrValue = (card: GolferPunchCard) => punchRegisterCode(card);
 
 export type PunchActivityKind = "bought" | "used" | "redeemed" | "held" | "returned";
 
