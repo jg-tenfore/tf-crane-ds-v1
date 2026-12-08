@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cx } from "@/utils/cx";
 import { IPHONE_17, useSafeArea } from "./iphone-frame";
 
@@ -45,12 +45,22 @@ export const Screen = ({ nav, footer, footerSurface = "fade", background = "grou
     const safe = useSafeArea();
     const top = topInset ?? (nav ? safe.top + 54 : safe.top);
     const bottomChrome = hasTabBar ? TAB_BAR_CHROME_HEIGHT : safe.bottom;
+    // Room for the footer: one button is 50pt; stacked buttons are taller, so measure it.
+    const footerRef = useRef<HTMLDivElement>(null);
+    const [footerHeight, setFooterHeight] = useState(50);
+    useLayoutEffect(() => {
+        const el = footerRef.current;
+        if (!el) return;
+        const ro = new ResizeObserver(() => setFooterHeight(el.offsetHeight));
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, [footer]);
 
     return (
         <div className={cx("absolute inset-0 flex flex-col", background === "grouped" ? "bg-secondary" : "bg-primary", className)}>
             <div
                 className={cx("scrollbar-hide relative flex-1 overflow-y-auto overscroll-contain", contentClassName)}
-                style={{ paddingTop: top, paddingBottom: bottomChrome + (footer ? 84 : 16) }}
+                style={{ paddingTop: top, paddingBottom: bottomChrome + (footer ? footerHeight + 34 : 16) }}
             >
                 {children}
             </div>
@@ -69,7 +79,7 @@ export const Screen = ({ nav, footer, footerSurface = "fade", background = "grou
                     )}
                     style={{ paddingBottom: bottomChrome + 12 }}
                 >
-                    {footer}
+                    <div ref={footerRef}>{footer}</div>
                 </div>
             )}
         </div>
