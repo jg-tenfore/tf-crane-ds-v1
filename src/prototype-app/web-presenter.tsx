@@ -80,6 +80,8 @@ export const CRANE_WEB_SCREEN_GROUPS: ScreenGroup[] = [
             ["Leagues", "/leagues"],
             ["League details", "/leagues/wednesday-9-and-dine"],
             ["Activities", "/activities"],
+            ["Activities · punch prices (Dec 2)", "/activities/simulator"],
+            ["Book simulator bay · 90 min (Dec 2)", "/activities/simulator/book/90"],
             ["Calendar", "/calendar"],
             ["Calendar · List", "/calendar?view=list"],
         ],

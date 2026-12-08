@@ -10,6 +10,7 @@ import { Panel, WebPage } from "@/components/web/web-layout";
 import { useWebRouter, WebLink } from "@/components/web/web-router";
 import { currency, PAYMENT_CARDS, USER } from "@/data/crane";
 import { punchesLeft, PUNCH_CANCEL_CUTOFF_HOURS } from "@/data/punch-card-use";
+import { punchWord, REDEEM_COPY } from "@/data/punch-redeem";
 import { beforeCutoff, reservationCutoff, usePunchCards } from "../punch-cards-store";
 import { useWebSession, WebShell } from "../web-shell";
 import { RegisterCodeCompact } from "../punch-code-ui";
@@ -82,12 +83,15 @@ export const ActivityReservationPage = ({ id, cancelOpen = false }: ActivityRese
     const paid = r.paid ?? 0;
     const pay = PAYMENT_CARDS[0];
     const cardLabel = card ? `${card.name} #${card.number}` : "your punch card";
+    // Dec 2: a longer booking can hold more than one punch (rounded up by length).
+    const many = r.punches > 1;
+    const thePunch = many ? "the punches" : "the punch";
 
     const outcome =
         r.outcome === "returned"
-            ? `Your punch is back on your ${card?.name ?? "punch card"}.`
+            ? `Your ${many ? "punches are" : "punch is"} back on your ${card?.name ?? "punch card"}.`
             : r.outcome === "spent"
-              ? `It was cancelled inside ${PUNCH_CANCEL_CUTOFF_HOURS} hours, so the punch was used.`
+              ? `It was cancelled inside ${PUNCH_CANCEL_CUTOFF_HOURS} hours, so ${thePunch} ${many ? "were" : "was"} used.`
               : r.outcome === "refunded"
                 ? `We refunded ${currency(paid)} to your ${pay.brand} •••• ${pay.last4}.`
                 : `It was cancelled inside ${PUNCH_CANCEL_CUTOFF_HOURS} hours, so the ${currency(paid)} isn't refunded.`;
@@ -153,7 +157,7 @@ export const ActivityReservationPage = ({ id, cancelOpen = false }: ActivityRese
                             <div className="flex items-center justify-between gap-3">
                                 <h2 className="text-lg font-semibold text-primary">{punch ? "Punch card" : "Payment"}</h2>
                                 {punch ? (
-                                    <StatusBadge tone={r.outcome === "returned" ? "success" : r.outcome === "spent" ? "gray" : "warning"}>{r.outcome === "returned" ? "Returned" : r.outcome === "spent" ? "Used" : "1 punch held"}</StatusBadge>
+                                    <StatusBadge tone={r.outcome === "returned" ? "success" : r.outcome === "spent" ? "gray" : "warning"}>{r.outcome === "returned" ? "Returned" : r.outcome === "spent" ? "Used" : `${punchWord(r.punches)} held`}</StatusBadge>
                                 ) : (
                                     <StatusBadge tone={r.outcome === "refunded" ? "success" : "gray"}>{r.outcome === "refunded" ? "Refunded" : "Paid"}</StatusBadge>
                                 )}
@@ -165,7 +169,7 @@ export const ActivityReservationPage = ({ id, cancelOpen = false }: ActivityRese
                                         <div className="min-w-0 flex-1">
                                             <p className="text-md font-semibold text-primary">{cardLabel}</p>
                                             <p className="text-sm text-tertiary">
-                                                {cancelled ? (r.outcome === "returned" ? "The punch is back." : "The punch was used.") : "1 punch held for this booking. It's used when you check in."}
+                                                {cancelled ? (r.outcome === "returned" ? (r.punches === 1 ? "The punch is back." : "The punches are back.") : r.punches === 1 ? "The punch was used." : "The punches were used.") : REDEEM_COPY.held(r.punches)}
                                                 {item && ` ${punchesLeft(item)} of ${item.total} left.`}
                                             </p>
                                             {item && <PunchDots item={item} className="mt-3" />}
@@ -188,7 +192,7 @@ export const ActivityReservationPage = ({ id, cancelOpen = false }: ActivityRese
                                 (early ? (
                                     <div className="mt-4 flex items-center justify-center gap-2 rounded-full bg-success-primary px-5 py-2.5 text-center text-sm font-medium text-success-primary">
                                         <CheckCircle className="size-4 shrink-0" aria-hidden="true" />
-                                        {punch ? `Cancel by ${cutoff} and your punch comes back` : `Cancel by ${cutoff} for a full refund`}
+                                        {punch ? `Cancel by ${cutoff} and your ${many ? "punches come" : "punch comes"} back` : `Cancel by ${cutoff} for a full refund`}
                                     </div>
                                 ) : (
                                     <Notice tone="warning" className="mt-4 rounded-lg text-sm">
@@ -197,7 +201,7 @@ export const ActivityReservationPage = ({ id, cancelOpen = false }: ActivityRese
                                             : `It starts within ${PUNCH_CANCEL_CUTOFF_HOURS} hours, so it can't be refunded.`}
                                     </Notice>
                                 ))}
-                            {punch && !cancelled && early && <p className="mt-2 text-center text-xs text-tertiary">After that, or if you don't show up, the punch is used.</p>}
+                            {punch && !cancelled && early && <p className="mt-2 text-center text-xs text-tertiary">After that, or if you don't show up, {thePunch} {many ? "are" : "is"} used.</p>}
                         </section>
 
                         <section className="flex flex-col gap-3 px-5 py-5 @tablet:flex-row @tablet:items-center @tablet:px-7">
@@ -248,20 +252,20 @@ export const ActivityReservationPage = ({ id, cancelOpen = false }: ActivityRese
                             }}
                             className={btn}
                         >
-                            {punch && !early ? "Cancel and use punch" : "Cancel booking"}
+                            {punch && !early ? (many ? "Cancel and use punches" : "Cancel and use punch") : "Cancel booking"}
                         </Button>
                     </>
                 }
             >
                 {punch ? (
                     early ? (
-                        <Notice tone="success" title="Your punch comes back" className="rounded-lg text-sm">
-                            You're cancelling before the {PUNCH_CANCEL_CUTOFF_HOURS}-hour cutoff ({cutoff}), so the punch goes back on your {card?.name ?? "punch card"}
-                            {item ? `. You'll have ${punchesLeft(item) + 1} of ${item.total} left.` : "."}
+                        <Notice tone="success" title={many ? "Your punches come back" : "Your punch comes back"} className="rounded-lg text-sm">
+                            You're cancelling before the {PUNCH_CANCEL_CUTOFF_HOURS}-hour cutoff ({cutoff}), so {thePunch} {many ? "go" : "goes"} back on your {card?.name ?? "punch card"}
+                            {item ? `. You'll have ${punchesLeft(item) + r.punches} of ${item.total} left.` : "."}
                         </Notice>
                     ) : (
-                        <Notice tone="warning" title="Your punch will be used" className="rounded-lg text-sm">
-                            The {PUNCH_CANCEL_CUTOFF_HOURS}-hour cutoff was {cutoff}. Cancelling now uses the punch, the same as a no-show.
+                        <Notice tone="warning" title={many ? "Your punches will be used" : "Your punch will be used"} className="rounded-lg text-sm">
+                            The {PUNCH_CANCEL_CUTOFF_HOURS}-hour cutoff was {cutoff}. Cancelling now uses {thePunch}, the same as a no-show.
                         </Notice>
                     )
                 ) : early ? (

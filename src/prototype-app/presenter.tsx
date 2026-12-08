@@ -32,6 +32,15 @@ const SCREEN_GROUPS: { label: string; items: [string, string][] }[] = [
         ],
     },
     {
+        // "Book a bay" on Activities opens this flow; the Nov 30 screens stay below as they were.
+        label: "Punch cards at checkout (Dec 2)",
+        items: [
+            ["Book a Bay · punch prices", "#/home/redeem-search"],
+            ["Review booking · 90 min, 2 punches", "#/home/redeem-checkout"],
+            ["Punch Card · Simulator Membership", "#/profile/punch-cards/punch-card:pc-sim"],
+        ],
+    },
+    {
         label: "Punch cards in use (Nov 30)",
         items: [
             ["Cart · punch applied", "#/home/cart:applied"],
@@ -42,7 +51,7 @@ const SCREEN_GROUPS: { label: string; items: [string, string][] }[] = [
             ["Configure Booking · round punch note", "#/home/home:book"],
             ["Booking Summary · round punch note", "#/home/home:book-summary"],
             ["Tee Time Details · use at check-in", "#/bookings/tee-time-details:b-1"],
-            ["Book a Bay · with punches", "#/home/book-bay"],
+            ["Book a Bay · with punches", "#/home/book-bay:60"],
             ["Book a Bay · 90 min, still 1 punch", "#/home/book-bay:90"],
             ["Book a Bay · review", "#/home/book-bay:review"],
             ["Book a Bay · none left, pay", "#/home/book-bay:none"],

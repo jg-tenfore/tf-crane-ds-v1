@@ -52,6 +52,15 @@ export const CARD_B: GolferPunchCard = {
 /** The golfer's cards for Dec 2. */
 export const REDEEM_CARDS: GolferPunchCard[] = [CARD_A, CARD_B];
 
+/**
+ * The prototypes' cards (:6022 iPhone, :6024/web/): the Dec 2 scenario, with card A keeping its
+ * "Any round" line so the Nov 30 tee time flow still has punches.
+ */
+export const PROTOTYPE_PUNCH_CARDS: GolferPunchCard[] = [
+    { ...CARD_A, items: [{ id: "pi-rounds", kind: "round", label: "Any round", total: 20, used: 3 }, ...CARD_A.items] },
+    CARD_B,
+];
+
 /** Only card A: a bay comes off "Any activity" (the single-card flows). */
 export const REDEEM_CARDS_A_ONLY: GolferPunchCard[] = [CARD_A];
 

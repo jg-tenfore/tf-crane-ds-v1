@@ -33,6 +33,11 @@ export interface ActivitiesPageProps {
     initialStep?: DialogStep | null;
     /** Punch cards (Nov 30): start with "Use a punch" off, paying by card while punches remain. */
     initialUsePunch?: boolean;
+    /**
+     * Dec 2 (the prototype): "Book bay" opens the checkout, where the punch card is a way to pay,
+     * instead of the Nov 30 switch and dialog. Gets the checkout path for the picked bay and time.
+     */
+    checkoutPath?: (pick: { minutes: number; date: string; start: number; bay: number; players: number }) => string;
 }
 
 const segBtn = cx(
@@ -47,7 +52,7 @@ const segBtn = cx(
  * disabled). Crane simplifies Fox's tap-start-then-end strips to: date → players → duration →
  * bay → start time, with the whole window highlighted. Other activities follow as cards.
  */
-export const ActivitiesPage = ({ initialDate = DAYS[1], initialBay = 0, initialStart = null, initialDuration = 90, initialPlayers = 4, initialStep = null, initialUsePunch = true }: ActivitiesPageProps) => {
+export const ActivitiesPage = ({ initialDate = DAYS[1], initialBay = 0, initialStart = null, initialDuration = 90, initialPlayers = 4, initialStep = null, initialUsePunch = true, checkoutPath }: ActivitiesPageProps) => {
     const { course } = useWebSession();
     const { navigate } = useWebRouter();
     const { scrollToTop } = useWebFrame();
@@ -56,7 +61,13 @@ export const ActivitiesPage = ({ initialDate = DAYS[1], initialBay = 0, initialS
     const act = punchForActivity(punchCards.cards);
     const [punchOn, setPunchOn] = useState(initialUsePunch);
     const canPunch = !!act && punchesLeft(act.item) > 0;
-    const usePunch = canPunch && punchOn;
+    const usePunch = !checkoutPath && canPunch && punchOn;
+    const book = () => {
+        if (checkoutPath && start != null) {
+            navigate(checkoutPath({ minutes: duration, date, start, bay, players }));
+            scrollToTop();
+        } else setStep("confirm");
+    };
     const [date, setDate] = useState(initialDate);
     const [players, setPlayers] = useState(initialPlayers);
     const [duration, setDuration] = useState(initialDuration);
@@ -117,7 +128,7 @@ export const ActivitiesPage = ({ initialDate = DAYS[1], initialBay = 0, initialS
                         <SummaryLine label="Players" value={players} />
                         <SummaryLine label="Time" value={selection ?? <span className="text-quaternary">Pick a start time</span>} />
                     </div>
-                    {act && (
+                    {act && !checkoutPath && (
                         <div className="mt-4">
                             <ActivityPunchPanel card={act.card} item={act.item} selected={start != null} on={punchOn} onChange={setPunchOn} />
                         </div>
@@ -128,7 +139,7 @@ export const ActivitiesPage = ({ initialDate = DAYS[1], initialBay = 0, initialS
                             {usePunch && start != null ? `${currency(total)} of bay time, covered by your punch card` : `${weekend ? "Weekend rate $65 / hr" : "$45 / hr before 5 PM · $65 / hr after"} · per bay, not per player`}
                         </p>
                     </div>
-                    <WebButton size="lg" fullWidth className="mt-4" isDisabled={start == null} onPress={() => setStep("confirm")}>
+                    <WebButton size="lg" fullWidth className="mt-4" isDisabled={start == null} onPress={book}>
                         {usePunch ? "Book with 1 punch" : "Book bay"}
                     </WebButton>
                     <p className="mt-2.5 text-center text-xs text-tertiary">{usePunch ? "Cancel 24 hours ahead and the punch comes back" : "Free cancellation up to 24 hours before"}</p>
@@ -380,7 +391,7 @@ export const ActivitiesPage = ({ initialDate = DAYS[1], initialBay = 0, initialS
                         </>
                     }
                     action={
-                        <WebButton isDisabled={start == null} onPress={() => setStep("confirm")}>
+                        <WebButton isDisabled={start == null} onPress={book}>
                             {usePunch ? "Book with 1 punch" : "Book bay"}
                         </WebButton>
                     }

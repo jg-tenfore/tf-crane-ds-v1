@@ -14,7 +14,7 @@ import { useAppShell } from "@/components/prototype/app-shell";
 import { useStack } from "@/components/prototype/stack-navigator";
 import { APP_PAY_CARD, BAY_BOOKINGS, dayLabel, durationLabel, longDayLabel, startsAt, timeLabel, timeRange } from "@/data/activity-bookings";
 import { TODAY, currency, type Booking } from "@/data/crane";
-import { activityPunchRule, PUNCH_CANCEL_CUTOFF_HOURS, punchForActivity, punchReturnedOnCancel, punchesLeft } from "@/data/punch-card-use";
+import { activityPunchRule, PUNCH_CANCEL_CUTOFF_HOURS, punchForActivity, punchReturnedOnCancel, punchesLeft, type GolferPunchCard } from "@/data/punch-card-use";
 import { useGolferPunchCards } from "@/screens/profile/punch-cards-store";
 import { useBookings } from "./bookings-store";
 
@@ -24,6 +24,16 @@ const HOUR = 3_600_000;
 export const cutoffLabel = (start: Date) => {
     const c = new Date(start.getTime() - PUNCH_CANCEL_CUTOFF_HOURS * HOUR);
     return `${dayLabel(c)} at ${timeLabel(c)}`;
+};
+
+/**
+ * The card line holding a booking's punches: the activity line on the card it was booked with
+ * (Dec 2: a bay can come off the Simulator Membership, not the first card), else the first one.
+ */
+const bookingPunchLine = (cards: GolferPunchCard[], a: NonNullable<Booking["activity"]>) => {
+    const card = a.cardName ? cards.find((c) => c.name === a.cardName) : undefined;
+    const item = card?.items.find((i) => i.kind === "activity");
+    return card && item ? { card, item } : punchForActivity(cards);
 };
 
 /** "7 hours", "2 days". */
@@ -40,11 +50,11 @@ export const CancelPolicyNotice = ({ booking, now = TODAY }: { booking: Booking;
     if (a && a.punches > 0) {
         return early ? (
             <Notice tone="info" title="Cancel by the day before">
-                Cancel by {cutoffLabel(start)} and your punch comes back. Later, or a no-show, uses it.
+                Cancel by {cutoffLabel(start)} and your {a.punches > 1 ? "punches come" : "punch comes"} back. Later, or a no-show, uses {a.punches > 1 ? "them" : "it"}.
             </Notice>
         ) : (
             <Notice tone="warning" title="Inside 24 hours">
-                It starts in {untilLabel(start, now)}. Cancelling now, or not showing up, uses your punch.
+                It starts in {untilLabel(start, now)}. Cancelling now, or not showing up, uses your {a.punches > 1 ? "punches" : "punch"}.
             </Notice>
         );
     }
@@ -75,7 +85,7 @@ const DetailsCard = ({ booking }: { booking: Booking }) => {
 const PaymentCard = ({ booking, showCode = false }: { booking: Booking; showCode?: boolean }) => {
     const a = booking.activity!;
     const { cards } = useGolferPunchCards();
-    const match = punchForActivity(cards);
+    const match = bookingPunchLine(cards, a);
     if (a.punches > 0) {
         return (
             <div className="space-y-2.5">
@@ -243,7 +253,7 @@ export const CancelBaySheet = ({ booking: b, now = TODAY, isOpen, onOpenChange, 
     const start = startsAt(b);
     const a = b.activity!;
     const early = punchReturnedOnCancel(start, now);
-    const match = punchForActivity(store.cards);
+    const match = bookingPunchLine(store.cards, a);
     const punch = a.punches > 0;
     const leftAfter = match ? punchesLeft(match.item) + (early ? a.punches : 0) : 0;
     const n = a.punches === 1 ? "punch" : `${a.punches} punches`;
@@ -257,7 +267,7 @@ export const CancelBaySheet = ({ booking: b, now = TODAY, isOpen, onOpenChange, 
             });
         cancelBooking(b.id);
         onOpenChange(false);
-        toast.show({ title: punch ? (early ? "Cancelled · punch returned" : "Cancelled · punch used") : "Reservation cancelled", icon: Ticket01 });
+        toast.show({ title: punch ? (early ? `Cancelled · ${a.punches > 1 ? "punches" : "punch"} returned` : `Cancelled · ${a.punches > 1 ? "punches" : "punch"} used`) : "Reservation cancelled", icon: Ticket01 });
         onCancelled?.();
     };
 

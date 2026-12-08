@@ -12,7 +12,7 @@ import { Button } from "@/components/base/button";
 import { PageHeader, Panel, WebPage } from "@/components/web/web-layout";
 import { WebLink } from "@/components/web/web-router";
 import type { GolferPunchCard } from "@/data/punch-card-use";
-import { allTicked, punchWord, redeem, redeemTotals, REDEEM_COPY, REDEEM_CARDS, type RedeemChoice, type RedeemLine } from "@/data/punch-redeem";
+import { allTicked, punchWord, redeem, redeemTotals, REDEEM_COPY, REDEEM_CARDS, type RedeemChoice, type RedeemLine, type RedeemRow } from "@/data/punch-redeem";
 import { WebShell } from "../web-shell";
 import { itemsLabel, money, paymentLabel } from "../checkout/checkout-data";
 import { focusRing } from "../checkout/checkout-ui";
@@ -31,6 +31,8 @@ export interface RedeemCheckoutPageProps {
     punchEnabled?: boolean;
     /** Where the back link goes (activities: the search results). */
     backHref?: string;
+    /** The prototype: book or place the order with these rows. Storybook leaves it out. */
+    onConfirm?: (rows: RedeemRow[]) => void;
 }
 
 const HEAD: Record<RedeemCheckoutKind, { section: "activities" | "clinics" | "shop"; back: string; backHref: string; eyebrow: string; title: string }> = {
@@ -39,7 +41,7 @@ const HEAD: Record<RedeemCheckoutKind, { section: "activities" | "clinics" | "sh
     product: { section: "shop", back: "Continue Shopping", backHref: "/shop", eyebrow: "Your order", title: "Your Cart" },
 };
 
-export const RedeemCheckoutPage = ({ kind, lines, cards = REDEEM_CARDS, initialChoice, punchEnabled = true, backHref }: RedeemCheckoutPageProps) => {
+export const RedeemCheckoutPage = ({ kind, lines, cards = REDEEM_CARDS, initialChoice, punchEnabled = true, backHref, onConfirm }: RedeemCheckoutPageProps) => {
     const usable = punchEnabled ? cards : [];
     const [choice, setChoice] = useState<RedeemChoice>(() => initialChoice ?? allTicked(lines, usable));
     const rows = useMemo(() => redeem(lines, usable, choice), [lines, usable, choice]);
@@ -113,7 +115,7 @@ export const RedeemCheckoutPage = ({ kind, lines, cards = REDEEM_CARDS, initialC
                             </div>
                         </Panel>
                         <div className="hidden flex-col gap-3 @desktop:flex">
-                            <Button size="web-lg" fullWidth className="caps text-[13px]">
+                            <Button size="web-lg" fullWidth className="caps text-[13px]" onPress={() => onConfirm?.(rows)}>
                                 {label}
                             </Button>
                             <p className="text-center text-sm text-tertiary">{note}</p>
@@ -127,7 +129,7 @@ export const RedeemCheckoutPage = ({ kind, lines, cards = REDEEM_CARDS, initialC
                         <span className="text-tertiary">{`Total · ${itemsLabel(count)}${totals.punches ? ` · ${punchWord(totals.punches)}` : ""}`}</span>
                         <span className="text-lg font-bold text-brand-secondary tabular-nums">{money(totals.total)}</span>
                     </div>
-                    <Button size="web-lg" fullWidth className="caps text-[13px]">
+                    <Button size="web-lg" fullWidth className="caps text-[13px]" onPress={() => onConfirm?.(rows)}>
                         {label}
                     </Button>
                 </div>

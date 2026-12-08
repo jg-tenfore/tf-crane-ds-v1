@@ -10,6 +10,8 @@ import { currency, type Booking } from "@/data/crane";
 import type { GolferPunchCard } from "@/data/punch-card-use";
 import { BAY, REDEEM_CARDS, REDEEM_COPY, allTicked, redeem, redeemTotals, type RedeemChoice, type RedeemLine, type RedeemRow } from "@/data/punch-redeem";
 import { CancelPolicyNotice } from "@/screens/bookings/bay-reservation-screens";
+import { useBookings } from "@/screens/bookings/bookings-store";
+import { useGolferPunchCards } from "@/screens/profile/punch-cards-store";
 import { useCourse } from "@/screens/chrome/course-context";
 import type { OrderResult } from "../cart-screen";
 import { LineCard, LineResultTag, PunchPaymentRow, SavedCardRow, SummarySection, nextCard, payWithCards, roundUpNote } from "./redeem-parts";
@@ -60,6 +62,8 @@ export const RedeemCheckoutScreen = ({
 }: RedeemCheckoutScreenProps) => {
     const stack = useStack();
     const { course } = useCourse();
+    const { addBooking } = useBookings();
+    const store = useGolferPunchCards();
     const cards = punchEnabled ? cardsProp : [];
     const [choice, setChoice] = useState<RedeemChoice>(() => initialChoice ?? allTicked(lines, cards));
     const [sheetCardId, setSheetCardId] = useState<string | undefined>(punchEnabled ? initialSheetCardId : undefined);
@@ -80,7 +84,12 @@ export const RedeemCheckoutScreen = ({
             setPaying(false);
             const bay = activities[0];
             if (bay) {
-                stack.replace("bay-booked", { booking: { ...draftBooking(bay, course), id: "b-redeem" } });
+                // Saved to Bookings and the punches held on the card, as the Nov 30 bay flow does.
+                const { id: _draft, ...draft } = draftBooking(bay, course);
+                const booking = addBooking(draft);
+                if (bay.punches > 0 && bay.pick)
+                    store.hold(bay.pick.item.id, bay.punches, { title: "Simulator bay", detail: `Held for ${bay.line.detail} · ${draft.activity?.bay}`, ref: booking.id });
+                stack.replace("bay-booked", { id: booking.id, booking });
                 return;
             }
             const first = rows.find((r) => r.punches > 0);
