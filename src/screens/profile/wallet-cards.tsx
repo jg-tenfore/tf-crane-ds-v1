@@ -6,7 +6,7 @@ import { IconTile } from "@/components/base/card";
 import { ProgressBar } from "@/components/base/progress-bar";
 import { currency, formatDate, walletStatus, type GiftCard, type Membership, type PunchCard, type RainCheck, type WalletStatus } from "@/data/crane";
 import { PunchDots } from "@/components/punch-cards/punch-card-parts";
-import { punchesLeft, type GolferPunchCard } from "@/data/punch-card-use";
+import { COURSE_CANCEL_WINDOW_HOURS, punchesLeft, type GolferPunchCard } from "@/data/punch-card-use";
 import { cx } from "@/utils/cx";
 import { GiftThumb, NewPill } from "./gift-card-parts";
 
@@ -73,7 +73,7 @@ export const GolferPunchCardItem = ({ card, onPress }: { card: GolferPunchCard; 
                         <PunchDots item={i} size="sm" />
                         {(i.held ?? 0) > 0 && (
                             <p className="text-ios-footnote text-tertiary">
-                                {i.held} held for an upcoming booking. Cancel 24 hours ahead to get {i.held === 1 ? "it" : "them"} back.
+                                {i.held} held for an upcoming booking. Cancel {COURSE_CANCEL_WINDOW_HOURS} hours ahead to get {i.held === 1 ? "it" : "them"} back.
                             </p>
                         )}
                     </div>

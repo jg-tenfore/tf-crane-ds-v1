@@ -13,7 +13,7 @@
  */
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { TODAY } from "@/data/crane";
-import { GOLFER_PUNCH_CARDS, PUNCH_HISTORY, punchesLeft, punchReturnedOnCancel, type GolferPunchCard, type PunchActivity } from "@/data/punch-card-use";
+import { COURSE_CANCEL_WINDOW_HOURS, GOLFER_PUNCH_CARDS, PUNCH_HISTORY, punchesLeft, punchReturnedOnCancel, type GolferPunchCard, type PunchActivity } from "@/data/punch-card-use";
 import { fmtDay, SIM_BAYS } from "./events/events-data";
 
 export interface ActivityReservation {
@@ -50,15 +50,15 @@ export const reservationStart = (r: Pick<ActivityReservation, "date" | "start">)
     return new Date(y, m - 1, d, Math.floor(r.start / 60), r.start % 60);
 };
 
-/** The latest time to cancel and get the punch (or payment) back. */
-export const reservationCutoff = (r: Pick<ActivityReservation, "date" | "start">, hours = 24) => new Date(reservationStart(r).getTime() - hours * 3_600_000);
+/** The latest time to cancel and get the punch (or payment) back: the start minus the course's cancellation window. */
+export const reservationCutoff = (r: Pick<ActivityReservation, "date" | "start">, hours = COURSE_CANCEL_WINDOW_HOURS) => new Date(reservationStart(r).getTime() - hours * 3_600_000);
 
-/** Can it still be cancelled with the punch returned? */
-export const beforeCutoff = (r: Pick<ActivityReservation, "date" | "start">) => punchReturnedOnCancel(reservationStart(r));
+/** Can it still be cancelled with the punch returned? (Before the course's cancellation window.) */
+export const beforeCutoff = (r: Pick<ActivityReservation, "date" | "start">, hours = COURSE_CANCEL_WINDOW_HOURS) => punchReturnedOnCancel(reservationStart(r), undefined, hours);
 
 /**
  * The booking holding the simulator card's one held punch: Bay 3, three days out, so cancelling
- * now is before the 24-hour cutoff (the punch comes back).
+ * now is before the course's cancellation window (the punch comes back).
  */
 export const SIM_RESERVATION: ActivityReservation = {
     id: "SIM-40211",
@@ -169,7 +169,7 @@ export const PunchCardsProvider = ({
                             itemId: r.itemId,
                             kind: "held",
                             title: "Simulator bay",
-                            detail: `Held for ${fmtDay(r.date)} · ${SIM_BAYS[r.bayIndex].name} · returned if cancelled 24 hours ahead`,
+                            detail: `Held for ${fmtDay(r.date)} · ${SIM_BAYS[r.bayIndex].name} · returned if cancelled ${COURSE_CANCEL_WINDOW_HOURS} hours ahead`,
                             punches: r.punches,
                             leftAfter: Math.max(0, punchesLeft(found.item) - r.punches),
                             ref: id,
@@ -200,7 +200,7 @@ export const PunchCardsProvider = ({
                             // Before the cutoff the punch comes back; after, the held punch is used (left doesn't change).
                             kind: early ? "returned" : "used",
                             title: "Simulator bay cancelled",
-                            detail: `${SIM_BAYS[r.bayIndex].name} · ${fmtDay(r.date)} · ${early ? "cancelled in time, punch returned" : "cancelled inside 24 hours, punch used"}`,
+                            detail: `${SIM_BAYS[r.bayIndex].name} · ${fmtDay(r.date)} · ${early ? "cancelled in time, punch returned" : `cancelled inside the ${COURSE_CANCEL_WINDOW_HOURS}-hour window, punch used`}`,
                             punches: early ? -r.punches : 0,
                             leftAfter: early ? left + r.punches : left,
                             ref: id,

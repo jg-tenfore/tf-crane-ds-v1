@@ -3,7 +3,9 @@ import { Button as AriaButton } from "react-aria-components";
 import { cx } from "@/utils/cx";
 import { WebSwitch } from "../checkout/checkout-ui";
 import { WebLink } from "@/components/web/web-router";
-import { activityPunchRule, punchesLeft, PUNCH_CANCEL_CUTOFF_HOURS, type GolferPunchCard, type PunchItem } from "@/data/punch-card-use";
+import { cancelWindowHours, type Course } from "@/data/crane";
+import { activityPunchRule, punchesLeft, type GolferPunchCard, type PunchItem } from "@/data/punch-card-use";
+import { REDEEM_COPY } from "@/data/punch-redeem";
 import { usePunchCards, type ActivityReservation } from "../punch-cards-store";
 import { fmtDay, fmtMinutes, SIM_BAYS } from "./events-data";
 import { focusRing } from "./events-ui";
@@ -171,5 +173,5 @@ export const ActivityPunchPanel = ({
     );
 };
 
-/** "Cancel at least 24 hours ahead and your punch comes back." */
-export const PUNCH_CANCEL_POLICY = `Cancel at least ${PUNCH_CANCEL_CUTOFF_HOURS} hours ahead and your punch comes back. Later, or a no-show, uses it.`;
+/** "Sagamore Spring Golf Club lets you cancel up to 24 hours ahead. …": the course's own cancellation window. */
+export const punchCancelPolicy = (course: Course, punches = 1) => REDEEM_COPY.cancelPolicy(course.name, punches, cancelWindowHours(course));

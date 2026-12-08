@@ -13,17 +13,17 @@ import { PunchCodeSheet, PunchScanCodes } from "@/components/punch-cards/punch-c
 import { useAppShell } from "@/components/prototype/app-shell";
 import { useStack } from "@/components/prototype/stack-navigator";
 import { APP_PAY_CARD, BAY_BOOKINGS, dayLabel, durationLabel, longDayLabel, startsAt, timeLabel, timeRange } from "@/data/activity-bookings";
-import { TODAY, currency, type Booking } from "@/data/crane";
-import { activityPunchRule, PUNCH_CANCEL_CUTOFF_HOURS, punchForActivity, punchReturnedOnCancel, punchesLeft, type GolferPunchCard } from "@/data/punch-card-use";
+import { TODAY, cancelWindowHours, currency, type Booking } from "@/data/crane";
+import { activityPunchRule, punchForActivity, punchReturnedOnCancel, punchesLeft, type GolferPunchCard } from "@/data/punch-card-use";
 import { useGolferPunchCards } from "@/screens/profile/punch-cards-store";
 import { GroupLabel } from "@/screens/profile/gift-card-parts";
 import { useBookings } from "./bookings-store";
 
 const HOUR = 3_600_000;
 
-/** "Sun, Oct 11 at 6:00 PM": the last moment to cancel and get the punch (or money) back. */
-export const cutoffLabel = (start: Date) => {
-    const c = new Date(start.getTime() - PUNCH_CANCEL_CUTOFF_HOURS * HOUR);
+/** "Sun, Oct 11 at 6:00 PM": the last moment to cancel and get the punch (or money) back, from the course's window. */
+export const cutoffLabel = (start: Date, windowHours: number) => {
+    const c = new Date(start.getTime() - windowHours * HOUR);
     return `${dayLabel(c)} at ${timeLabel(c)}`;
 };
 
@@ -47,24 +47,25 @@ const untilLabel = (start: Date, now: Date) => {
 export const CancelPolicyNotice = ({ booking, now = TODAY }: { booking: Booking; now?: Date }) => {
     const start = startsAt(booking);
     const a = booking.activity;
-    const early = punchReturnedOnCancel(start, now);
+    const hours = cancelWindowHours(booking.course);
+    const early = punchReturnedOnCancel(start, now, hours);
     if (a && a.punches > 0) {
         return early ? (
-            <Notice tone="info" title="Cancel by the day before">
-                Cancel by {cutoffLabel(start)} and your {a.punches > 1 ? "punches come" : "punch comes"} back. Later, or a no-show, uses {a.punches > 1 ? "them" : "it"}.
+            <Notice tone="info" title={`Cancel ${hours} hours ahead`}>
+                Cancel by {cutoffLabel(start, hours)} and your {a.punches > 1 ? "punches come" : "punch comes"} back. Later, or a no-show, uses {a.punches > 1 ? "them" : "it"}.
             </Notice>
         ) : (
-            <Notice tone="warning" title="Inside 24 hours">
+            <Notice tone="warning" title={`Inside the course's ${hours}-hour window`}>
                 It starts in {untilLabel(start, now)}. Cancelling now, or not showing up, uses your {a.punches > 1 ? "punches" : "punch"}.
             </Notice>
         );
     }
     return early ? (
-        <Notice tone="info" title="Cancel by the day before">
-            Cancel by {cutoffLabel(start)} for a full refund.
+        <Notice tone="info" title={`Cancel ${hours} hours ahead`}>
+            Cancel by {cutoffLabel(start, hours)} for a full refund.
         </Notice>
     ) : (
-        <Notice tone="warning" title="Inside 24 hours">
+        <Notice tone="warning" title={`Inside the course's ${hours}-hour window`}>
             It starts in {untilLabel(start, now)}. Cancelling now isn't refunded.
         </Notice>
     );
@@ -204,7 +205,7 @@ export const BayBookedScreen = ({ id, booking: passed, initialShowCode = false }
 
 export interface BayDetailsScreenProps {
     id?: string;
-    /** Pretend it's this time (stories: inside the 24-hour cutoff). Defaults to the prototype's today. */
+    /** Pretend it's this time (stories: inside the course's cancellation window). Defaults to the prototype's today. */
     now?: Date;
     /** Open the cancel sheet (stories). */
     initialCancel?: boolean;
@@ -257,14 +258,15 @@ export interface CancelBaySheetProps {
     onCancelled?: () => void;
 }
 
-/** Cancel a bay reservation: before the cutoff the punch comes back; after it, the punch is used. */
+/** Cancel a bay reservation: before the course's cancellation window the punch comes back; inside it, the punch is used. */
 export const CancelBaySheet = ({ booking: b, now = TODAY, isOpen, onOpenChange, onCancelled }: CancelBaySheetProps) => {
     const store = useGolferPunchCards();
     const { cancelBooking } = useBookings();
     const toast = useToast();
     const start = startsAt(b);
     const a = b.activity!;
-    const early = punchReturnedOnCancel(start, now);
+    const hours = cancelWindowHours(b.course);
+    const early = punchReturnedOnCancel(start, now, hours);
     const match = bookingPunchLine(store.cards, a);
     const punch = a.punches > 0;
     const leftAfter = match ? punchesLeft(match.item) + (early ? a.punches : 0) : 0;
@@ -274,7 +276,7 @@ export const CancelBaySheet = ({ booking: b, now = TODAY, isOpen, onOpenChange, 
         if (punch && match)
             (early ? store.release : store.spend)(match.item.id, a.punches, {
                 title: early ? "Simulator bay cancelled" : "Simulator bay cancelled late",
-                detail: early ? `${dayLabel(start)} · cancelled in time · punch returned` : `${dayLabel(start)} · inside 24 hours · punch used`,
+                detail: early ? `${dayLabel(start)} · cancelled in time · punch returned` : `${dayLabel(start)} · inside the ${hours}-hour window · punch used`,
                 ref: b.id,
             });
         cancelBooking(b.id);
@@ -312,11 +314,11 @@ export const CancelBaySheet = ({ booking: b, now = TODAY, isOpen, onOpenChange, 
                 {punch ? (
                     early ? (
                         <Notice tone="success" title={`Your ${n} ${a.punches === 1 ? "comes" : "come"} back`}>
-                            It's more than 24 hours away. {a.cardName} will have {leftAfter} of {match?.item.total ?? 0} left.
+                            It's before the course's {hours}-hour window. {a.cardName} will have {leftAfter} of {match?.item.total ?? 0} left.
                         </Notice>
                     ) : (
                         <Notice tone="warning" title={`Your ${n} will be used`}>
-                            It starts in {untilLabel(start, now)}, inside the 24-hour cutoff. {a.cardName} stays at {leftAfter} left.
+                            It starts in {untilLabel(start, now)}, inside the course's {hours}-hour window. {a.cardName} stays at {leftAfter} left.
                         </Notice>
                     )
                 ) : early ? (
@@ -325,7 +327,7 @@ export const CancelBaySheet = ({ booking: b, now = TODAY, isOpen, onOpenChange, 
                     </Notice>
                 ) : (
                     <Notice tone="warning" title="No refund">
-                        It starts in {untilLabel(start, now)}, inside the 24-hour cutoff.
+                        It starts in {untilLabel(start, now)}, inside the course's {hours}-hour window.
                     </Notice>
                 )}
             </div>

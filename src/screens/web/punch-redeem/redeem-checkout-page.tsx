@@ -11,9 +11,10 @@ import { cx } from "@/utils/cx";
 import { Button } from "@/components/base/button";
 import { PageHeader, Panel, WebPage } from "@/components/web/web-layout";
 import { WebLink } from "@/components/web/web-router";
+import { cancelWindowHours } from "@/data/crane";
 import type { GolferPunchCard } from "@/data/punch-card-use";
 import { allTicked, punchWord, redeem, redeemTotals, REDEEM_COPY, REDEEM_CARDS, type RedeemChoice, type RedeemLine, type RedeemRow } from "@/data/punch-redeem";
-import { WebShell } from "../web-shell";
+import { useWebSession, WebShell } from "../web-shell";
 import { itemsLabel, money, paymentLabel } from "../checkout/checkout-data";
 import { focusRing } from "../checkout/checkout-ui";
 import { CARD_ON_FILE, RedeemLineRow, RedeemPayWith, RedeemTotals, ResultBadge, roundUpText } from "./redeem-parts";
@@ -42,6 +43,7 @@ const HEAD: Record<RedeemCheckoutKind, { section: "activities" | "clinics" | "sh
 };
 
 export const RedeemCheckoutPage = ({ kind, lines, cards = REDEEM_CARDS, initialChoice, punchEnabled = true, backHref, onConfirm }: RedeemCheckoutPageProps) => {
+    const { course } = useWebSession();
     const usable = punchEnabled ? cards : [];
     const [choice, setChoice] = useState<RedeemChoice>(() => initialChoice ?? allTicked(lines, usable));
     const rows = useMemo(() => redeem(lines, usable, choice), [lines, usable, choice]);
@@ -66,8 +68,8 @@ export const RedeemCheckoutPage = ({ kind, lines, cards = REDEEM_CARDS, initialC
     const note =
         kind === "activity"
             ? totals.punches > 0
-                ? REDEEM_COPY.cancelRule(totals.punches)
-                : "Free cancellation up to 24 hours before"
+                ? REDEEM_COPY.cancelRule(totals.punches, cancelWindowHours(course))
+                : REDEEM_COPY.freeCancel(cancelWindowHours(course))
             : totals.total > 0
               ? `${paymentLabel(CARD_ON_FILE)} pays ${money(totals.total)}.`
               : "Your punch card covers this order. No card needed.";
