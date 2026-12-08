@@ -112,7 +112,7 @@ export const ActivitySearchScreen = ({ cards = REDEEM_CARDS, punchEnabled = true
 
     return (
         <Screen
-            nav={<NavigationBar backLabel="Home" onBack={stack.pop} title="Book a Bay" />}
+            nav={<NavigationBar backLabel="Home" onBack={stack.pop} title="Book a Bay" titleAlign="center" />}
             footer={
                 <Button size="lg" fullWidth iconTrailing={ArrowRight} onPress={() => stack.push("redeem-checkout", { minutes })}>
                     {chosen?.kind === "punch" ? `Review · ${punchWord(chosen.punches)}` : `Review · ${price(BAY.prices[minutes])}`}

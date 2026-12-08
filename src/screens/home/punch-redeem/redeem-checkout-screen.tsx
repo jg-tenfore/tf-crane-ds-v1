@@ -119,7 +119,7 @@ export const RedeemCheckoutScreen = ({
         );
 
     return (
-        <Screen nav={<NavigationBar backLabel={backLabel} onBack={stack.pop} title={title} />} footer={footer}>
+        <Screen nav={<NavigationBar backLabel={backLabel} onBack={stack.pop} title={title} titleAlign="center" />} footer={footer}>
             <div className="space-y-6 pt-4">
                 <Section title="Items">
                     <div className="flex flex-col gap-3">
