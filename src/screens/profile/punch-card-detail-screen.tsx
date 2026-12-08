@@ -10,7 +10,7 @@ import { PunchDots } from "@/components/punch-cards/punch-card-parts";
 import { PunchCodeSheet, PunchScanCodes } from "@/components/punch-cards/punch-code";
 import { useStack } from "@/components/prototype/stack-navigator";
 import { formatDate, walletStatus } from "@/data/crane";
-import { GOLFER_PUNCH_CARDS, punchHistoryFor, punchWhere, punchesLeft, type GolferPunchCard, type PunchActivity, type PunchActivityKind } from "@/data/punch-card-use";
+import { activityPunchRule, GOLFER_PUNCH_CARDS, punchHistoryFor, punchWhere, punchesLeft, type GolferPunchCard, type PunchActivity, type PunchActivityKind } from "@/data/punch-card-use";
 import { STORE_ITEMS } from "@/data/activity-bookings";
 import { orderByNumber, type OrderResult } from "@/screens/home/cart-screen";
 import { OrderCompleteScreen } from "@/screens/home/order-complete-screen";
@@ -135,7 +135,7 @@ export const PunchCardDetailScreen = ({ id = "pc-golf-range", initialShowCode }:
                                     </span>
                                 </div>
                                 <PunchDots item={i} size="sm" />
-                                {i.kind === "activity" && <p className="text-ios-footnote text-tertiary">1 punch per reservation, any length.</p>}
+                                {i.kind === "activity" && <p className="text-ios-footnote text-tertiary">{activityPunchRule(i)}.</p>}
                             </div>
                         ))}
                     </div>

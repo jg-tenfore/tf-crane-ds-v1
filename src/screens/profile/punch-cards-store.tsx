@@ -73,8 +73,8 @@ const apply = (s: State, op: keyof typeof KIND_SIGN, itemId: string, n: number, 
  * each card's History follow along. In memory only: Reset or a jump starts clean. Without a
  * provider, screens read the sample cards and history and every call is a no-op (single-screen stories).
  */
-export const PunchCardsProvider = ({ initial = GOLFER_PUNCH_CARDS, children }: { initial?: GolferPunchCard[]; children: ReactNode }) => {
-    const [state, setState] = useState<State>({ cards: initial, history: PUNCH_HISTORY });
+export const PunchCardsProvider = ({ initial = GOLFER_PUNCH_CARDS, initialHistory = PUNCH_HISTORY, children }: { initial?: GolferPunchCard[]; /** History to start from (default: the Nov 30 sample history). */ initialHistory?: PunchActivity[]; children: ReactNode }) => {
+    const [state, setState] = useState<State>({ cards: initial, history: initialHistory });
     const api = useMemo<PunchCardsApi>(
         () => ({
             cards: state.cards,

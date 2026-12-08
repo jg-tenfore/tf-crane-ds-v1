@@ -14,7 +14,7 @@ import { useAppShell } from "@/components/prototype/app-shell";
 import { useStack } from "@/components/prototype/stack-navigator";
 import { APP_PAY_CARD, BAY_BOOKINGS, dayLabel, durationLabel, longDayLabel, startsAt, timeLabel, timeRange } from "@/data/activity-bookings";
 import { TODAY, currency, type Booking } from "@/data/crane";
-import { PUNCH_CANCEL_CUTOFF_HOURS, punchForActivity, punchReturnedOnCancel, punchesLeft } from "@/data/punch-card-use";
+import { activityPunchRule, PUNCH_CANCEL_CUTOFF_HOURS, punchForActivity, punchReturnedOnCancel, punchesLeft } from "@/data/punch-card-use";
 import { useGolferPunchCards } from "@/screens/profile/punch-cards-store";
 import { useBookings } from "./bookings-store";
 
@@ -96,7 +96,7 @@ const PaymentCard = ({ booking, showCode = false }: { booking: Booking; showCode
                 <PunchCodeRow
                     card={match.card}
                     title="Show this at the front desk"
-                    detail={`${match.card.name} · 1 punch per reservation`}
+                    detail={`${match.card.name} · ${activityPunchRule(match.item)}`}
                     sheetNote="Show this when you arrive for your bay. The front desk scans it or keys in the code."
                     initialOpen={showCode}
                 />

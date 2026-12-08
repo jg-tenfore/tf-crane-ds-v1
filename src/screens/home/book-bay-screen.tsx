@@ -30,7 +30,7 @@ import {
     timeRange,
 } from "@/data/activity-bookings";
 import { TODAY, currency, type Booking } from "@/data/crane";
-import { punchForActivity, punchesForActivity, punchesLeft, type GolferPunchCard } from "@/data/punch-card-use";
+import { activityPunchRule, punchForActivity, punchesForActivity, punchesLeft, type GolferPunchCard } from "@/data/punch-card-use";
 import { CancelPolicyNotice } from "@/screens/bookings/bay-reservation-screens";
 import { useBookings } from "@/screens/bookings/bookings-store";
 import { useCourse } from "@/screens/chrome/course-context";
@@ -111,7 +111,9 @@ const PunchPanel = ({
                     <IconTile icon={Ticket01} shape="circle" />
                     <div className="min-w-0 flex-1">
                         <div className="text-ios-headline text-primary">{match.card.name}</div>
-                        <div className="text-ios-footnote text-tertiary">Any activity · 1 punch per reservation</div>
+                        <div className="text-ios-footnote text-tertiary">
+                            {match.item.label} · {activityPunchRule(match.item)}
+                        </div>
                     </div>
                     {left === 0 && <span className="text-ios-subheadline font-semibold text-error-primary">None left</span>}
                 </div>
@@ -271,7 +273,7 @@ export const BookBayScreen = ({ cards: cardsProp, initialDuration = 60, initialR
                 </div>
 
                 <div>
-                    <Label detail={usePunch ? "1 punch, any length" : currency(price)}>Length</Label>
+                    <Label detail={usePunch ? (match?.item.minutes ? `${need} ${need === 1 ? "punch" : "punches"}` : "1 punch, any length") : currency(price)}>Length</Label>
                     <div className="px-gutter">
                         <SegmentedControl
                             aria-label="Length"
@@ -347,7 +349,12 @@ export const BookBayScreen = ({ cards: cardsProp, initialDuration = 60, initialR
                                     <div className="text-ios-headline text-brand-secondary">{currency(0)}</div>
                                 </div>
                             </div>
-                            {minutes > 60 && <p className="px-1 text-ios-footnote text-tertiary">{durationLabel(minutes)} still uses 1 punch. 1 punch covers 1 reservation, any length.</p>}
+                            {minutes > 60 && !match.item.minutes && <p className="px-1 text-ios-footnote text-tertiary">{durationLabel(minutes)} still uses 1 punch. 1 punch covers 1 reservation, any length.</p>}
+                            {match.item.minutes && need > 1 && (
+                                <p className="px-1 text-ios-footnote text-tertiary">
+                                    {minutes} min on a {match.item.minutes}-min line rounds up to {need} punches.
+                                </p>
+                            )}
                         </div>
                     ) : (
                         <div className="space-y-2">
