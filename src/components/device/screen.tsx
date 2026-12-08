@@ -46,6 +46,7 @@ export const Screen = ({ nav, footer, footerSurface = "fade", background = "grou
     const top = topInset ?? (nav ? safe.top + 54 : safe.top);
     const bottomChrome = hasTabBar ? TAB_BAR_CHROME_HEIGHT : safe.bottom;
     // Room for the footer: one button is 50pt; stacked buttons are taller, so measure it.
+    // The last card ends about 36pt above the button, with a fade so scrolled content clears it too.
     const footerRef = useRef<HTMLDivElement>(null);
     const [footerHeight, setFooterHeight] = useState(50);
     useLayoutEffect(() => {
@@ -60,7 +61,7 @@ export const Screen = ({ nav, footer, footerSurface = "fade", background = "grou
         <div className={cx("absolute inset-0 flex flex-col", background === "grouped" ? "bg-secondary" : "bg-primary", className)}>
             <div
                 className={cx("scrollbar-hide relative flex-1 overflow-y-auto overscroll-contain", contentClassName)}
-                style={{ paddingTop: top, paddingBottom: bottomChrome + (footer ? footerHeight + 34 : 16) }}
+                style={{ paddingTop: top, paddingBottom: bottomChrome + (footer ? footerHeight + 56 : 16) }}
             >
                 {children}
             </div>
@@ -70,14 +71,16 @@ export const Screen = ({ nav, footer, footerSurface = "fade", background = "grou
             {footer && (
                 <div
                     className={cx(
-                        "absolute inset-x-0 bottom-0 z-20 px-gutter pt-5",
-                        footerSurface === "fade" &&
-                            (background === "grouped"
-                                ? "bg-linear-to-b from-transparent via-bg-secondary/95 via-30% to-bg-secondary"
-                                : "bg-linear-to-b from-transparent via-bg-primary/95 via-30% to-bg-primary"),
+                        "absolute inset-x-0 bottom-0 z-20 px-gutter pt-8",
                         footerSurface === "glass" && "border-t border-secondary bg-primary/80 pt-3 backdrop-blur-xl",
                     )}
-                    style={{ paddingBottom: bottomChrome + 12 }}
+                    style={{
+                        paddingBottom: bottomChrome + 12,
+                        // Fade: scrolled content melts out over the top 28pt, so it never touches the button.
+                        ...(footerSurface === "fade" && {
+                            background: `linear-gradient(to bottom, transparent, var(--color-bg-${background === "grouped" ? "secondary" : "primary"}) 28px)`,
+                        }),
+                    }}
                 >
                     <div ref={footerRef}>{footer}</div>
                 </div>
