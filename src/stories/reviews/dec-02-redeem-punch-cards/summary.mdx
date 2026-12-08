@@ -1,0 +1,107 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Banner, Callout, DocLink, DocPage, DocTable, Pill, Section, Status } from "../../docs-kit/docs-kit";
+
+<Meta title="Reviews/Dec 2 – Redeem punch cards at checkout/Summary" />
+
+export const web = (id) => `reviews-dec-2-redeem-punch-cards-at-checkout-crane-web--${id}`;
+export const ios = (id) => `reviews-dec-2-redeem-punch-cards-at-checkout-iphone-app--${id}`;
+export const Both = ({ id }) => <><DocLink to={web(id)}>Web</DocLink> · <DocLink to={ios(id)}>iPhone</DocLink></>;
+
+<DocPage>
+
+<Banner
+    eyebrow="Review · Dec 2, 2026"
+    title="Redeem punch cards at checkout"
+    pills={<><Pill>WEB-1577 · MOB-227 · MOB-228</Pill><Pill>Crane Web · iPhone app</Pill><Pill>Matched with Fox</Pill><Pill tone="mint">For review before Linear</Pill></>}
+    actions={<><DocLink to={web("activity-booking")}>Crane Web booking</DocLink><DocLink to={ios("activity-booking")}>iPhone booking</DocLink><DocLink to={web("activity-search")}>Activity search</DocLink></>}
+>
+    Punch cards can now be sold with activity, clinic and product lines, but nothing spends those punches. This is how a golfer uses them: the punch card is a way to pay, with a checklist of what it covers. It's the Dec 1 "Choose at payment" option, built on Crane Web for Hamlet (MOB-228) and the iPhone app for Igor (MOB-227), and kept word for word with Fox's matching folder.
+</Banner>
+
+<Section title="The tickets">
+<DocTable
+    columns={["Ticket", "Who", "What"]}
+    widths={["18%", "22%", "60%"]}
+    rows={[
+        [<strong>WEB-1577</strong>, "Cade · Backend (Swan, Buck)", "Redeem activities, clinics and products. Explicit choice per line, round up by length, card choice, refunds and cancels return punches, recorded per line, behind course-punch-card-items. In progress."],
+        [<strong>MOB-227</strong>, "Igor · iPhone app", "Auto-applied at checkout with a way to pay instead; activities punched on reservation; $0 in activity search. These stories: the iPhone app."],
+        [<strong>MOB-228</strong>, "Hamlet · Crane Web", "The same as MOB-227, on Crane Web. These stories: Crane Web."],
+    ]}
+/>
+</Section>
+
+<Section title="Decided with Justin (Dec 8)">
+<DocTable
+    columns={["Decision", "What it means"]}
+    widths={["28%", "72%"]}
+    rows={[
+        [<strong>Choose at payment</strong>, "Weston's pick from Dec 1: \"it represents a payment type the most\". The punch card sits in Pay with, above the saved card, with a checklist of the lines it covers. Lines start ticked, which is MOB-227/228's auto-apply; unticking pays instead. Each tick is the explicit per-line choice WEB-1577 records. No per-line switches and no whole-order switch, including on bays (the Nov 30 bay switch becomes this row)."],
+        [<strong>Round up by length</strong>, "From WEB-1577. On a \"60 min each\" line, 60 min = 1 punch and 90 min = 2. A line with no length is 1 punch per booking. This replaces the Nov 30 \"1 per reservation, any length\" for lines that have a length."],
+        [<strong>No lessons yet</strong>, "Activities, clinics and products only. Lessons come once Buck has a lesson item."],
+    ]}
+/>
+</Section>
+
+<Section title="Acceptance criteria → stories">
+<DocTable
+    columns={["Criteria", "Ticket", "Stories"]}
+    widths={["52%", "14%", "34%"]}
+    rows={[
+        ["Activity search shows $0 when a punch covers it; a 90-min shows \"2 punches\"", "MOB-227/228 #3", <Both id="activity-search" />],
+        ["Not enough punches for that length: the normal price and \"Needs 2 punches · 1 left\"", "MOB-227/228 #2", <Both id="activity-search-not-enough" />],
+        ["Booking: the punch card is applied, the right number of punches comes off, held on reservation", "MOB #1–2, WEB-1577", <Both id="activity-booking" />],
+        ["Pay instead: untick it and the card pays; nothing is held", "MOB #1, WEB-1577", <Both id="activity-booking-pay-instead" />],
+        ["Clinic sign-up with a punch", "WEB-1577, MOB #1", <Both id="clinic-checkout" />],
+        ["Product purchase: buckets punched, items no card covers paid as usual", "WEB-1577, MOB #1", <Both id="product-checkout" />],
+        ["Two cards: specific line first, then soonest expiry; the other card is used after", "WEB-1577", <Both id="two-cards" />],
+        ["Golfer cancel returns the punches to the same card line", "WEB-1577", <Both id="cancel-returns-punch" />],
+        ["A card with only activities, clinics or products shows in the golfer's punch cards", "WEB-1577", <Both id="wallet-activities-only" />],
+        ["Flag off: nothing changes for the course", "WEB-1577", <Both id="flag-off" />],
+    ]}
+/>
+</Section>
+
+<Section title="The scenario" intro="The same in Crane and Fox (src/data/punch-redeem.ts).">
+<DocTable
+    columns={["", "Detail"]}
+    widths={["24%", "76%"]}
+    rows={[
+        [<strong>Golf & Range Card #19581</strong>, "Expires Mar 31, 2027. Any activity · 60 min each (4 of 5 left), Large Range Bucket (8 of 10), Short Game Clinic (1 of 2)."],
+        [<strong>Simulator Membership #20417</strong>, "Expires Jan 15, 2027. Simulator Bay · 60 min each (3 of 5 left). Specific and sooner, so a bay comes off it first."],
+        [<strong>Prices</strong>, "Simulator Bay Sun, Dec 13 at 6:00 PM: 60 min $40, 90 min $60. Short Game Clinic Mon, Dec 14 at 10:00 AM: $45. Large Range Bucket $14."],
+        [<strong>Results</strong>, "90-min bay: 2 punches from Simulator Membership, 1 of 5 left, $0. Clinic: 1 punch from Golf & Range Card. 2 buckets and a sleeve of balls: 2 punches cover $28.00, $19.11 to pay."],
+    ]}
+/>
+</Section>
+
+<Section title="Rules">
+<DocTable
+    columns={["Rule", "How it works"]}
+    widths={["28%", "72%"]}
+    rows={[
+        ["Which card", "Only unexpired cards with enough punches for the whole booking. A line for the specific item (soonest expiry first) before an \"Any\" line. One card line per booking, never split."],
+        ["Two cards in one order", "One punch card block per card in Pay with, each with its own checklist."],
+        ["Activities", "Held when booked, so a golfer can't book more than they have; used at check-in (Nov 30)."],
+        ["Partly covered", "A product line with more units than punches covers what it can (the stepper); a booking needing 2 punches with 1 left isn't covered and is paid."],
+        ["Tax", "On what's charged for goods; punched lines aren't taxed."],
+        ["Words", "Shared with Fox in REDEEM_COPY: \"$0\" with the price struck and \"2 punches\"; \"Needs 2 punches · 1 left\"; \"Pick what it pays for\"; \"2 punches cover $60.00\"; \"Card on file pays $X\"."],
+    ]}
+/>
+</Section>
+
+<Section title="Open for Justin">
+<DocTable
+    columns={["Question", "Why it matters"]}
+    widths={["45%", "55%"]}
+    rows={[
+        ["Cancel window: WEB-1577 returns the punch on any golfer cancel; Crane and Fox still say \"Cancel at least 24 hours ahead and your punch comes back.\"", "Either the backend adds the course's cutoff, or the copy drops it."],
+        ["Bays booked before today's rule (1 per reservation) that are longer than the line's length", "Do they keep 1 punch, or does a re-book or edit charge the difference?"],
+        ["Clinics on the iPhone app", "The app has no clinic sign-up yet; the clinic is shown as a checkout line until it does."],
+    ]}
+/>
+<Callout title="Nothing has gone to Linear">
+    These are for review in Storybook first. No comments or changes on WEB-1577, MOB-227 or MOB-228 until Justin says so.
+</Callout>
+</Section>
+
+</DocPage>

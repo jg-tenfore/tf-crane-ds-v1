@@ -16,8 +16,9 @@
  *    can't book more than their punches. With none left, the booking is paid for instead. Cancelling
  *    before the cutoff returns the punch; later, or a no-show, spends it.
  *
- * One activity punch = one reservation, any length (Justin's decision on Fox, Nov 30): a 90-minute bay
- * booking still uses 1 punch.
+ * Activity punches round up by length (WEB-1577; Justin, Dec 8, replacing the Nov 30 "1 per reservation"):
+ * on a "60 min each" line a 90-minute booking uses 2 punches. A line with no length is still 1 punch per
+ * booking, so the Simulator Membership below (no length) keeps its Nov 30 behaviour.
  */
 import { TODAY } from "./crane";
 
@@ -30,7 +31,7 @@ export interface PunchItem {
     label: string;
     /** For kind "product": the shop product ids a punch covers. */
     productIds?: string[];
-    /** For kind "activity": optional cap on bay time per punch. Unused: one punch = one reservation. */
+    /** For kind "activity": minutes per punch ("60 min each"); a longer booking rounds up (WEB-1577). None: 1 per booking. */
     minutes?: number;
     total: number;
     used: number;
@@ -128,9 +129,11 @@ export const punchForActivity = (cards: GolferPunchCard[]) => {
     return undefined;
 };
 
-/** Punches an activity booking takes: always 1 (one punch = one reservation, any length). Kept as a function so the rule can change in one place. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export const punchesForActivity = (_item: PunchItem, _durationMinutes: number) => 1;
+/** How an activity line is punched, for notes: "1 punch per booking, any length" or "1 punch per 60 min; longer bookings round up". */
+export const activityPunchRule = (item: PunchItem) => (item.minutes ? `1 punch per ${item.minutes} min; longer bookings round up` : "1 punch per booking, any length");
+
+/** Punches an activity booking takes: rounded up by the line's length (90 min on "60 min each" = 2); 1 when the line has no length. */
+export const punchesForActivity = (item: PunchItem, durationMinutes: number) => (item.minutes ? Math.ceil(durationMinutes / item.minutes) : 1);
 
 /**
  * Checkout: how many units of a line the card covers (one punch per unit, up to what's left) when the

@@ -10,6 +10,28 @@ import { CourseInfoSheet, CourseProvider, LocationsDrawer } from "@/screens/chro
 import { AppCartProvider, homeScreens } from "@/screens/home";
 import { AppearanceScreen, CommunityScreen, GiftCardsProvider, ProfileScreen, PunchCardsProvider, profileScreens } from "@/screens/profile";
 import { TAB_ROOTS, defaultState, type PrototypeState } from "./prototype-state";
+import { bayLine, PROTOTYPE_PUNCH_CARDS } from "@/data/punch-redeem";
+import { ActivitySearchScreen, RedeemCheckoutScreen } from "@/screens/home/punch-redeem";
+import { useGolferPunchCards } from "@/screens/profile/punch-cards-store";
+import { PROTOTYPE_PUNCH_HISTORY } from "@/screens/web/punch-redeem";
+
+/** The Dec 2 screens on the golfer's live cards, so a booking's held punches show next time. */
+const RedeemSearch = () => <ActivitySearchScreen cards={useGolferPunchCards().cards} />;
+const RedeemCheckout = ({ minutes }: { minutes?: number }) => {
+    const { cards } = useGolferPunchCards();
+    return <RedeemCheckoutScreen cards={cards} lines={[bayLine(minutes === 60 ? 60 : 90)]} title="Review booking" />;
+};
+
+/**
+ * Home stack with the Dec 2 flow: "Book a bay" opens the search with punch prices, then the checkout
+ * where the punch card is a way to pay. `book-bay:<id>` deep links still open the Nov 30 screens.
+ */
+const HOME_SCREENS: ScreenRegistry = {
+    ...homeScreens,
+    "redeem-search": () => <RedeemSearch />,
+    "redeem-checkout": (p) => <RedeemCheckout minutes={p.minutes as number | undefined} />,
+    "book-bay": (p) => (p.id ? homeScreens["book-bay"](p) : <RedeemSearch />),
+};
 
 type Update = Dispatch<SetStateAction<PrototypeState>>;
 
@@ -108,14 +130,14 @@ const SignedInApp = ({ state, update }: { state: PrototypeState; update: Update 
                 {/* Gift cards bought in Profile › Gift Cards (New card / Sent as gifts). In memory: Reset or a jump starts clean. */}
                 <GiftCardsProvider>
                     {/* Punch cards (bays hold punches, checkout uses them) and the Home › Store cart. In memory, like gift cards. */}
-                    <PunchCardsProvider>
+                    <PunchCardsProvider initial={PROTOTYPE_PUNCH_CARDS} initialHistory={PROTOTYPE_PUNCH_HISTORY}>
                         <AppCartProvider>
                             <AppShell
                                 tab={state.tab}
                                 onTabChange={(tab) => update((s) => ({ ...s, tab }))}
                                 badges={{ profile: state.communitySeen ? 0 : 1 }}
                                 stacks={{
-                                    home: { screens: homeScreens, initialRoute: "home", initialStack: state.stacks.home, onStackChange: stackChange("home") },
+                                    home: { screens: HOME_SCREENS, initialRoute: "home", initialStack: state.stacks.home, onStackChange: stackChange("home") },
                                     bookings: { screens: bookingsScreens, initialRoute: "bookings", initialStack: state.stacks.bookings, onStackChange: stackChange("bookings") },
                                     profile: { screens: profile, initialRoute: "profile", initialStack: state.stacks.profile, onStackChange: stackChange("profile") },
                                 }}

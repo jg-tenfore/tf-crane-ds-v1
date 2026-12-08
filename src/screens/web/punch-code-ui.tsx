@@ -58,19 +58,22 @@ export const RegisterCodeFull = ({ card, caption }: { card: GolferPunchCard; cap
     );
 };
 
-/** A small code for receipts and booking pages: a small barcode, the digits, a one-line caption, Copy. */
+/**
+ * A smaller code for receipts and booking pages, stacked like the full one (Justin, Dec 8: no side-by-side):
+ * the barcode on top, then the card's code in fours, a one-line caption, and Copy. UPC only, no QR.
+ */
 export const RegisterCodeCompact = ({ card, caption, className }: { card: GolferPunchCard; caption: ReactNode; className?: string }) => {
     const code = punchRegisterCode(card);
     return (
-        <div className={cx("flex flex-wrap items-center gap-3 rounded-lg bg-white p-3 text-black ring-1 ring-secondary ring-inset", className)}>
-            {/* 140 wide is about 1.5px a module: still scans from a phone screen. */}
-            <UpcBarcode value={code} className="h-[56px] w-[140px] shrink-0 text-black" />
-            <div className="min-w-0 flex-1 basis-40">
+        <div className={cx("flex flex-col items-center rounded-lg bg-white px-4 pt-4 pb-3.5 text-center text-black ring-1 ring-secondary ring-inset", className)}>
+            {/* 220 wide keeps the quiet zone either side and about 2px a module: scans from a phone screen. */}
+            <UpcBarcode value={code} className="h-[64px] w-[220px] max-w-full text-black" />
+            <div className="mt-3 flex w-full flex-col items-center border-t border-black/10 pt-3">
                 <p className="text-[11px] font-medium tracking-[0.02em] text-black/55 uppercase">{card.name} code</p>
-                <p className="font-mono text-md font-semibold tracking-wide tabular-nums">{formatRegisterCode(code)}</p>
+                <p className="font-mono text-lg font-semibold tracking-wide whitespace-nowrap tabular-nums">{formatRegisterCode(code)}</p>
                 <p className="mt-0.5 text-xs text-black/60">{caption}</p>
+                <CopyCodeButton code={code} className="mt-2.5" />
             </div>
-            <CopyCodeButton code={code} />
         </div>
     );
 };

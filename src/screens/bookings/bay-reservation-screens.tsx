@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Calendar, CheckCircle, CreditCard02, Monitor03, Ticket01 } from "@untitledui/icons";
+import { Calendar, CheckCircle, CreditCard02, Maximize01, Monitor03, Ticket01 } from "@untitledui/icons";
 import { Button } from "@/components/base/button";
 import { Card, IconTile, Section } from "@/components/base/card";
 import { Screen } from "@/components/device/screen";
@@ -9,13 +9,14 @@ import { KeyValueRow } from "@/components/lists/list";
 import { NavigationBar } from "@/components/navigation/navigation-bar";
 import { BottomSheet } from "@/components/overlays/bottom-sheet";
 import { PunchDots } from "@/components/punch-cards/punch-card-parts";
-import { PunchCodeRow } from "@/components/punch-cards/punch-code";
+import { PunchCodeSheet, PunchScanCodes } from "@/components/punch-cards/punch-code";
 import { useAppShell } from "@/components/prototype/app-shell";
 import { useStack } from "@/components/prototype/stack-navigator";
 import { APP_PAY_CARD, BAY_BOOKINGS, dayLabel, durationLabel, longDayLabel, startsAt, timeLabel, timeRange } from "@/data/activity-bookings";
 import { TODAY, currency, type Booking } from "@/data/crane";
-import { PUNCH_CANCEL_CUTOFF_HOURS, punchForActivity, punchReturnedOnCancel, punchesLeft } from "@/data/punch-card-use";
+import { activityPunchRule, PUNCH_CANCEL_CUTOFF_HOURS, punchForActivity, punchReturnedOnCancel, punchesLeft, type GolferPunchCard } from "@/data/punch-card-use";
 import { useGolferPunchCards } from "@/screens/profile/punch-cards-store";
+import { GroupLabel } from "@/screens/profile/gift-card-parts";
 import { useBookings } from "./bookings-store";
 
 const HOUR = 3_600_000;
@@ -24,6 +25,16 @@ const HOUR = 3_600_000;
 export const cutoffLabel = (start: Date) => {
     const c = new Date(start.getTime() - PUNCH_CANCEL_CUTOFF_HOURS * HOUR);
     return `${dayLabel(c)} at ${timeLabel(c)}`;
+};
+
+/**
+ * The card line holding a booking's punches: the activity line on the card it was booked with
+ * (Dec 2: a bay can come off the Simulator Membership, not the first card), else the first one.
+ */
+const bookingPunchLine = (cards: GolferPunchCard[], a: NonNullable<Booking["activity"]>) => {
+    const card = a.cardName ? cards.find((c) => c.name === a.cardName) : undefined;
+    const item = card?.items.find((i) => i.kind === "activity");
+    return card && item ? { card, item } : punchForActivity(cards);
 };
 
 /** "7 hours", "2 days". */
@@ -40,11 +51,11 @@ export const CancelPolicyNotice = ({ booking, now = TODAY }: { booking: Booking;
     if (a && a.punches > 0) {
         return early ? (
             <Notice tone="info" title="Cancel by the day before">
-                Cancel by {cutoffLabel(start)} and your punch comes back. Later, or a no-show, uses it.
+                Cancel by {cutoffLabel(start)} and your {a.punches > 1 ? "punches come" : "punch comes"} back. Later, or a no-show, uses {a.punches > 1 ? "them" : "it"}.
             </Notice>
         ) : (
             <Notice tone="warning" title="Inside 24 hours">
-                It starts in {untilLabel(start, now)}. Cancelling now, or not showing up, uses your punch.
+                It starts in {untilLabel(start, now)}. Cancelling now, or not showing up, uses your {a.punches > 1 ? "punches" : "punch"}.
             </Notice>
         );
     }
@@ -75,32 +86,43 @@ const DetailsCard = ({ booking }: { booking: Booking }) => {
 const PaymentCard = ({ booking, showCode = false }: { booking: Booking; showCode?: boolean }) => {
     const a = booking.activity!;
     const { cards } = useGolferPunchCards();
-    const match = punchForActivity(cards);
+    const [codeOpen, setCodeOpen] = useState(showCode);
+    const match = bookingPunchLine(cards, a);
     if (a.punches > 0) {
+        // Stacked cards: the punches held, then the check-in code full width (the punch card page's layout).
         return (
-            <div className="space-y-2.5">
-            <Card className="space-y-3">
-                <div className="flex items-center gap-3">
-                    <IconTile icon={Ticket01} shape="circle" />
-                    <div className="min-w-0 flex-1">
-                        <div className="text-ios-headline text-primary">
-                            {a.punches} {a.punches === 1 ? "punch" : "punches"} held
+            <div className="flex flex-col gap-6">
+                <Card className="space-y-3">
+                    <div className="flex items-center gap-3">
+                        <IconTile icon={Ticket01} shape="circle" />
+                        <div className="min-w-0 flex-1">
+                            <div className="text-ios-headline text-primary">
+                                {a.punches} {a.punches === 1 ? "punch" : "punches"} held
+                            </div>
+                            <div className="text-ios-footnote text-tertiary">{a.cardName} · used when you play</div>
                         </div>
-                        <div className="text-ios-footnote text-tertiary">{a.cardName} · used when you play</div>
+                        <div className="text-ios-headline text-primary tabular-nums">{currency(0)}</div>
                     </div>
-                    <div className="text-ios-headline text-primary tabular-nums">{currency(0)}</div>
-                </div>
-                {match && <PunchDots item={match.item} size="sm" />}
-            </Card>
-            {match && (
-                <PunchCodeRow
-                    card={match.card}
-                    title="Show this at the front desk"
-                    detail={`${match.card.name} · 1 punch per reservation`}
-                    sheetNote="Show this when you arrive for your bay. The front desk scans it or keys in the code."
-                    initialOpen={showCode}
-                />
-            )}
+                    {match && <PunchDots item={match.item} size="sm" />}
+                </Card>
+                {match && (
+                    <div className="flex flex-col gap-2">
+                        <GroupLabel>Show this at the front desk</GroupLabel>
+                        <PunchScanCodes card={match.card} />
+                        <p className="px-1 text-ios-footnote text-tertiary">
+                            {match.card.name} · {activityPunchRule(match.item)}. The front desk scans it or keys in the code.
+                        </p>
+                        <Button color="tinted" size="lg" fullWidth iconLeading={Maximize01} onPress={() => setCodeOpen(true)} className="mt-1">
+                            Show code
+                        </Button>
+                        <PunchCodeSheet
+                            card={match.card}
+                            isOpen={codeOpen}
+                            onOpenChange={setCodeOpen}
+                            note="Show this when you arrive for your bay. The front desk scans it or keys in the code."
+                        />
+                    </div>
+                )}
             </div>
         );
     }
@@ -143,12 +165,12 @@ export const BayBookedScreen = ({ id, booking: passed, initialShowCode = false }
         <Screen
             nav={<NavigationBar title="Reserved" titleAlign="center" />}
             footer={
-                <div className="flex gap-3">
-                    <Button color="tinted" size="lg" onPress={() => shell.setTab("bookings")} className="flex-1">
-                        View in Bookings
-                    </Button>
-                    <Button size="lg" onPress={stack.popToRoot} className="w-[120px]">
+                <div className="flex flex-col gap-2.5">
+                    <Button size="lg" fullWidth onPress={stack.popToRoot}>
                         Done
+                    </Button>
+                    <Button color="tinted" size="lg" fullWidth onPress={() => shell.setTab("bookings")}>
+                        View in Bookings
                     </Button>
                 </div>
             }
@@ -243,7 +265,7 @@ export const CancelBaySheet = ({ booking: b, now = TODAY, isOpen, onOpenChange, 
     const start = startsAt(b);
     const a = b.activity!;
     const early = punchReturnedOnCancel(start, now);
-    const match = punchForActivity(store.cards);
+    const match = bookingPunchLine(store.cards, a);
     const punch = a.punches > 0;
     const leftAfter = match ? punchesLeft(match.item) + (early ? a.punches : 0) : 0;
     const n = a.punches === 1 ? "punch" : `${a.punches} punches`;
@@ -257,7 +279,7 @@ export const CancelBaySheet = ({ booking: b, now = TODAY, isOpen, onOpenChange, 
             });
         cancelBooking(b.id);
         onOpenChange(false);
-        toast.show({ title: punch ? (early ? "Cancelled · punch returned" : "Cancelled · punch used") : "Reservation cancelled", icon: Ticket01 });
+        toast.show({ title: punch ? (early ? `Cancelled · ${a.punches > 1 ? "punches" : "punch"} returned` : `Cancelled · ${a.punches > 1 ? "punches" : "punch"} used`) : "Reservation cancelled", icon: Ticket01 });
         onCancelled?.();
     };
 

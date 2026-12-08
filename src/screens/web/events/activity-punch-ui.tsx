@@ -3,7 +3,7 @@ import { Button as AriaButton } from "react-aria-components";
 import { cx } from "@/utils/cx";
 import { WebSwitch } from "../checkout/checkout-ui";
 import { WebLink } from "@/components/web/web-router";
-import { punchesLeft, PUNCH_CANCEL_CUTOFF_HOURS, type GolferPunchCard, type PunchItem } from "@/data/punch-card-use";
+import { activityPunchRule, punchesLeft, PUNCH_CANCEL_CUTOFF_HOURS, type GolferPunchCard, type PunchItem } from "@/data/punch-card-use";
 import { usePunchCards, type ActivityReservation } from "../punch-cards-store";
 import { fmtDay, fmtMinutes, SIM_BAYS } from "./events-data";
 import { focusRing } from "./events-ui";
@@ -151,7 +151,9 @@ export const ActivityPunchPanel = ({
                     </WebLink>
                 </>
             ) : using ? (
-                <p className="mt-2.5 text-xs text-tertiary">{item.label} · 1 punch per reservation, any length. It's held now and used when you check in.</p>
+                <p className="mt-2.5 text-xs text-tertiary">
+                    {item.label} · {activityPunchRule(item)}. It's held now and used when you check in.
+                </p>
             ) : (
                 <>
                     <p className="mt-2.5 text-xs text-tertiary">

@@ -4,7 +4,9 @@ import { WebFrame } from "@/components/web/web-frame";
 import type { WebOrg } from "@/components/web/web-org";
 import { WebRouterProvider, useWebRouter } from "@/components/web/web-router";
 import type { CategoryNavVariant } from "@/screens/web/browse";
+import { PROTOTYPE_PUNCH_CARDS } from "@/data/punch-redeem";
 import { CartProvider } from "@/screens/web/cart-store";
+import { appRedeemRoutes, PROTOTYPE_PUNCH_HISTORY } from "@/screens/web/punch-redeem";
 import { CraneWebRoutes, webRoutes } from "@/screens/web/web-app";
 import { WebSessionProvider } from "@/screens/web/web-shell";
 
@@ -107,7 +109,8 @@ const HashSync = ({ navRef, onPath }: { navRef: RefObject<((p: string) => void) 
  * changing the frame's width/appearance (or switching to full window) keeps the page and cart.
  */
 export const WebAppProviders = ({ routing, org, children }: { routing: HashRouting; org?: WebOrg | null; children: ReactNode }) => (
-    <WebSessionProvider key={`s${routing.session}`} org={org}>
+    // Dec 2: the golfer holds the scenario's punch cards, so the activities flow books with them.
+    <WebSessionProvider key={`s${routing.session}`} org={org} punchCards={PROTOTYPE_PUNCH_CARDS} activityReservations={[]} punchHistory={PROTOTYPE_PUNCH_HISTORY}>
         <CartProvider>
             <WebRouterProvider key={`r${routing.session}`} initialPath={routing.start}>
                 <HashSync {...routing.sync} />
@@ -118,7 +121,7 @@ export const WebAppProviders = ({ routing, org, children }: { routing: HashRouti
 );
 
 /** Every Crane Web route for a shop-nav variant (tabs | sidebar). */
-export const useWebRoutes = (shopNav: CategoryNavVariant = "tabs") => useMemo(() => webRoutes({ shopNav }), [shopNav]);
+export const useWebRoutes = (shopNav: CategoryNavVariant = "tabs") => useMemo(() => [...appRedeemRoutes(), ...webRoutes({ shopNav })], [shopNav]);
 
 /** The full-window app: real window breakpoints, no simulated browser bar. */
 export const FullWindowApp = ({ shopNav = "tabs", dark = false }: { shopNav?: CategoryNavVariant; dark?: boolean }) => {

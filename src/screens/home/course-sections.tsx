@@ -8,6 +8,7 @@ import { useStack } from "@/components/prototype/stack-navigator";
 import { BAY_RATE_PER_HOUR, STORE_ITEMS, dayLabel, durationLabel, type StoreItem } from "@/data/activity-bookings";
 import { currency } from "@/data/crane";
 import { punchForActivity, punchForProduct, punchesLeft } from "@/data/punch-card-use";
+import { bayLine, pickLine } from "@/data/punch-redeem";
 import { useBookings } from "@/screens/bookings/bookings-store";
 import { useGolferPunchCards } from "@/screens/profile/punch-cards-store";
 import { useAppCart } from "./app-cart-store";
@@ -77,7 +78,8 @@ export const ActivitiesSection = () => {
     const stack = useStack();
     const { cards } = useGolferPunchCards();
     const { bookings } = useBookings();
-    const match = punchForActivity(cards);
+    // Dec 2: the card a bay comes off first (a simulator-only line before "Any activity", then the soonest expiry).
+    const match = pickLine(cards, bayLine(60)) ?? punchForActivity(cards);
     const upcoming = bookings.filter((b) => b.status === "upcoming" && b.activity);
 
     return (
