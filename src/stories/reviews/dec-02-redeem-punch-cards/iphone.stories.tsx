@@ -95,13 +95,37 @@ const Profile = ({ cardId, cards, cancelledBay }: { cardId?: string; cards?: typ
 
 export const ActivitySearch: Story = {
     name: "Activity search",
-    parameters: caption("Book a Bay for Sun, Dec 13 at 6:00 PM: 60 min is $0 (struck $40, 1 punch) and 90 min is $0 (struck $60, 2 punches), both on Simulator Membership."),
+    parameters: caption(
+        "Book a Bay opens with no date: Players, Length, Bay and Start time stay inactive until a date is picked. Days with nothing open read \"Full\" and can't be picked (Fri, Dec 11 and Sat, Dec 19).",
+    ),
     render: () => <Home top="redeem-search" />,
+};
+
+export const ActivitySearchPicked: Story = {
+    name: "Activity search · Sun, Dec 13 picked",
+    parameters: caption(
+        "Sun, Dec 13 at 6:00 PM: 60 min is $0 (struck $40, 1 punch) and 90 min is $0 (struck $60, 2 punches), both on Simulator Membership. Bay 2 has no 90 min gap that day, so it's inactive and the notice says so.",
+    ),
+    render: () => <Home top="redeem-search" search={{ initialDay: "2026-12-13", initialTime: "6:00 PM" }} />,
+};
+
+export const ActivitySearchLimitedDay: Story = {
+    name: "Activity search · day with less open",
+    parameters: caption(
+        "Picking Sat, Dec 12 with 90 min at 6:00 PM: 90 min is booked up, so the length moves to 60 min, Bay 3 is inactive and 6:00 PM is cleared. The warning says what changed and Review waits for a start time.",
+    ),
+    render: () => <Home top="redeem-search" search={{ initialDay: "2026-12-13", initialTime: "6:00 PM" }} />,
+    play: async ({ canvasElement }) => {
+        const day = [...canvasElement.querySelectorAll<HTMLButtonElement>("[aria-label='Choose a date'] button")].find((b) => b.textContent?.includes("Dec 12"));
+        day?.click();
+    },
 };
 
 export const ActivitySearchNotEnough: Story = {
     name: "Activity search · not enough punches",
-    parameters: caption("Simulator Membership has 1 punch left: 60 min is still $0 (1 punch), 90 min shows $60 with \"Needs 2 punches · 1 left\"."),
+    parameters: caption(
+        "Simulator Membership has 1 punch left: 60 min is still $0 (1 punch) and 90 min shows $60 with \"Needs 2 punches · 1 left\". Like every search it opens with no date; pick one and the rest turns on with what's open that day.",
+    ),
     render: () => <Home top="redeem-search" search={{ cards: REDEEM_CARDS_SHORT }} />,
 };
 
