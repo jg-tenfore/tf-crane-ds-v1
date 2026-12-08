@@ -50,9 +50,9 @@ const ScanCodes = ({ code }: { code: string }) => {
         <div className="rounded-ios-card bg-white px-5 pt-5 pb-4 text-black shadow-ios-card ring-1 ring-secondary/60">
             {/* 260pt wide leaves the 9-module quiet zone either side inside the card's padding. */}
             {upc && <UpcBarcode value={code} className="mx-auto h-[88px] w-[260px] text-black" />}
-            <div className={upc ? "mt-4 border-t border-black/10 pt-4" : "flex flex-col items-center gap-3"}>
+            <div className={upc ? "mt-4 flex flex-col items-center border-t border-black/10 pt-4 text-center" : "flex flex-col items-center gap-3"}>
                 {!upc && <QRCode value={code} size={180} className="shrink-0 text-black" />}
-                <div className={upc ? "min-w-0" : "text-center"}>
+                <div className="min-w-0 text-center">
                     <div className="text-ios-footnote font-medium tracking-[0.02em] text-black/55 uppercase">Gift Card ID</div>
                     <div className="font-mono text-[22px] leading-7 font-semibold tracking-wide tabular-nums">{groupCode(code)}</div>
                     <p className="mt-1 text-ios-footnote text-black/60">Scan at the Pro Shop counter, or enter the ID at checkout.</p>

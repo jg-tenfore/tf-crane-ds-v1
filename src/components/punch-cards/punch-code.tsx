@@ -45,13 +45,12 @@ export const PunchScanCodes = ({ card, className }: { card: GolferPunchCard; cla
         <div className={cx("rounded-ios-card bg-white px-5 pt-5 pb-4 text-black shadow-ios-card ring-1 ring-secondary/60", className)}>
             {/* 260pt wide leaves the 9-module quiet zone either side inside the card's padding. */}
             <UpcBarcode value={code} className="mx-auto h-[80px] w-[260px] text-black" />
-            <div className="mt-4 flex items-center gap-4 border-t border-black/10 pt-4">
-                <div className="min-w-0 flex-1">
-                    <div className="text-ios-footnote font-medium tracking-[0.02em] text-black/55 uppercase">Punch card code</div>
-                    <div className="font-mono text-[21px] leading-7 font-semibold tracking-wide tabular-nums">{formatRegisterCode(code)}</div>
-                    <div className="mt-1">
-                        <CopyChip card={card} />
-                    </div>
+            {/* Centered under the barcode: the label, the digits, then Copy (Justin, Dec 8). */}
+            <div className="mt-4 flex flex-col items-center border-t border-black/10 pt-4 text-center">
+                <div className="text-ios-footnote font-medium tracking-[0.02em] text-black/55 uppercase">Punch card code</div>
+                <div className="font-mono text-[21px] leading-7 font-semibold tracking-wide whitespace-nowrap tabular-nums">{formatRegisterCode(code)}</div>
+                <div className="mt-1.5">
+                    <CopyChip card={card} />
                 </div>
             </div>
         </div>
