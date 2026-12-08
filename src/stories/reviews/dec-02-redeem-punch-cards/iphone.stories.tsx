@@ -33,8 +33,8 @@ type Story = StoryObj;
 
 const caption = (story: string) => ({ docs: { description: { story } } });
 
-const Chrome = ({ tab, courseId, children }: { tab: CraneTab; courseId?: string; children: ReactNode }) => (
-    <CourseProvider initialCourseId={courseId}>
+const Chrome = ({ tab, cancelWindowHours, children }: { tab: CraneTab; cancelWindowHours?: number; children: ReactNode }) => (
+    <CourseProvider courseOverride={cancelWindowHours ? { cancelWindowHours } : undefined}>
         <ScreenChromeContext.Provider value={{ hasTabBar: true }}>
             {children}
             <TabBar items={CRANE_TABS} activeId={tab} onChange={() => {}} />
@@ -45,12 +45,12 @@ const Chrome = ({ tab, courseId, children }: { tab: CraneTab; courseId?: string;
 );
 
 /** Home tab stack: Home › Book a Bay (search) › checkout, opened at `top`, so Back and Review work. */
-const Home = ({ top, courseId, ...options }: RedeemScreensOptions & { top: "redeem-search" | "redeem-checkout"; viaSearch?: boolean; courseId?: string }) => {
+const Home = ({ top, cancelWindowHours, ...options }: RedeemScreensOptions & { top: "redeem-search" | "redeem-checkout"; viaSearch?: boolean; cancelWindowHours?: number }) => {
     const { viaSearch = true, ...opts } = options;
     const stack: Route[] =
         top === "redeem-search" ? [{ name: "home" }, { name: "redeem-search" }] : viaSearch ? [{ name: "home" }, { name: "redeem-search" }, { name: "redeem-checkout" }] : [{ name: "home" }, { name: "redeem-checkout" }];
     return (
-        <Chrome tab="home" courseId={courseId}>
+        <Chrome tab="home" cancelWindowHours={cancelWindowHours}>
             <StackNavigator screens={{ ...homeScreens, ...redeemScreens(opts) }} initialRoute="home" initialStack={stack} />
         </Chrome>
     );
@@ -140,9 +140,9 @@ export const ActivityBooking: Story = {
 export const ActivityBookingCourseWindow: Story = {
     name: "Activity booking · course sets the cancel window",
     parameters: caption(
-        "The cancel rule is the course's, not ours (Justin, Dec 8). FloGolf Lounge sets a 48-hour cancellation window, so the held notice says \"Cancel at least 48 hours ahead and your punches come back.\" Every other example course uses 24.",
+        "The cancel rule is the course's, not ours (Justin, Dec 8). Here the course sets a 48-hour cancellation window, so the held notice says \"Cancel at least 48 hours ahead and your punches come back.\" Every other story uses the example courses' 24.",
     ),
-    render: () => <Home top="redeem-checkout" courseId="flogolf" />,
+    render: () => <Home top="redeem-checkout" cancelWindowHours={48} />,
 };
 
 export const ActivityBookingSheet: Story = {

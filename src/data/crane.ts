@@ -131,8 +131,6 @@ export const COURSES: Course[] = [
     {
         id: "flogolf",
         name: "FloGolf Lounge",
-        // An indoor venue with its own, longer cancellation window: shows the copy follows the course (Dec 8).
-        cancelWindowHours: 48,
         shortName: "FloGolf",
         city: "Saugus",
         state: "MA",
