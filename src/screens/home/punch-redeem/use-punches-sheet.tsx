@@ -1,14 +1,14 @@
 import { Checkbox as AriaCheckbox } from "react-aria-components";
 import { Check } from "@untitledui/icons";
 import { Button } from "@/components/base/button";
+import { KeyValueRow } from "@/components/lists/list";
 import { BottomSheet } from "@/components/overlays/bottom-sheet";
 import { PunchDots } from "@/components/punch-cards/punch-card-parts";
 import { currency } from "@/data/crane";
 import type { GolferPunchCard } from "@/data/punch-card-use";
 import { REDEEM_COPY, punchWord, type RedeemRow } from "@/data/punch-redeem";
 import { PunchStepper } from "../multi-punch/punch-stepper";
-import { LineThumb, nextCard, roundUpNote } from "./redeem-parts";
-
+import { nextCard, roundUpNote } from "./redeem-parts";
 export interface UsePunchesSheetProps {
     isOpen: boolean;
     onOpenChange: (open: boolean) => void;
@@ -21,8 +21,10 @@ export interface UsePunchesSheetProps {
 }
 
 /**
- * "Use punches on" (Dec 1 option 2's sheet): a checklist of the lines this card pays for. Each has a
- * check, a stepper when there's more than one, the card line's dots and what's left after.
+ * "Use punches on" (Dec 1 option 2's sheet): a white card per line this card pays for (Justin Dec 8,
+ * option B "line cards"). The title runs full width with the check on the right; Punches / Covers /
+ * Left on the card are label and value rows with the card line's dots; the stepper and notes sit last.
+ * Every fact is its own full-width row, so larger text grows the card's height instead of squeezing.
  */
 export const UsePunchesSheet = ({ isOpen, onOpenChange, card, rows, cards, onChange }: UsePunchesSheetProps) => {
     const mine = rows.filter((r) => r.pick?.card.id === card.id && r.max > 0);
@@ -54,34 +56,39 @@ export const UsePunchesSheet = ({ isOpen, onOpenChange, card, rows, cards, onCha
                     const item = r.pick!.item;
                     const on = r.units > 0;
                     const after = nextCard(r, cards);
-                    const roundUp = roundUpNote(r);
+                    const notes = [roundUpNote(r), after ? `${REDEEM_COPY.usedAfter(after)}.` : undefined].filter(Boolean) as string[];
+                    const stepper = on && r.max > 1;
                     return (
-                        <div key={r.line.id} className="rounded-ios-card bg-secondary px-3.5 py-3">
+                        <div key={r.line.id} className="rounded-ios-card bg-primary ring-1 ring-secondary">
                             <AriaCheckbox
                                 isSelected={on}
                                 onChange={(v) => onChange(r.line.id, v ? r.max : 0)}
-                                className="group flex cursor-pointer items-center gap-3 outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                                className="group flex w-full cursor-pointer items-start gap-3 px-4 pt-3.5 pb-3 text-left outline-none disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                <span className="flex size-[24px] shrink-0 items-center justify-center rounded-full bg-primary ring-1 ring-primary transition duration-100 ease-linear group-data-[focus-visible]:ring-4 group-data-[focus-visible]:ring-brand-300/60 group-data-[selected]:bg-brand-solid group-data-[selected]:ring-0">
+                                <span className="flex min-w-0 flex-1 flex-col">
+                                    <span className="text-ios-headline text-primary">{r.line.title}</span>
+                                    <span className="text-ios-footnote text-tertiary">{r.line.detail}</span>
+                                </span>
+                                <span className="mt-px flex size-[24px] shrink-0 items-center justify-center rounded-full bg-primary ring-1 ring-primary transition duration-100 ease-linear group-data-[focus-visible]:ring-4 group-data-[focus-visible]:ring-brand-300/60 group-data-[selected]:bg-brand-solid group-data-[selected]:ring-0">
                                     <Check className="size-3.5 text-white opacity-0 group-data-[selected]:opacity-100" strokeWidth={3} aria-hidden="true" />
                                 </span>
-                                <LineThumb line={r.line} size="md" />
-                                <span className="min-w-0 flex-1">
-                                    <span className="block text-ios-headline text-primary">{r.line.title}</span>
-                                    <span className="block text-ios-footnote text-tertiary tabular-nums">
-                                        {on ? `${punchWord(r.punches)} · −${currency(r.credit)}` : `Pay ${currency(r.charged)}`}
-                                    </span>
-                                </span>
                             </AriaCheckbox>
-                            <div className="mt-3 flex flex-col gap-2 pl-9">
-                                {on && r.max > 1 && <PunchStepper value={r.units} max={r.max} onChange={(n) => onChange(r.line.id, n)} aria-label={`Punches on ${r.line.title}`} />}
-                                <PunchDots item={item} pending={r.punches} size="sm" legend={false} />
-                                <p className="text-ios-footnote text-tertiary tabular-nums">
-                                    {on ? REDEEM_COPY.rowOn(item, r.leftAfter) : REDEEM_COPY.rowOff(r.charged, r.leftAfter, item.total)}
-                                </p>
-                                {roundUp && <p className="text-ios-footnote text-tertiary">{roundUp}</p>}
-                                {after && <p className="text-ios-footnote text-tertiary">{REDEEM_COPY.usedAfter(after)}</p>}
+                            <div className="border-t border-secondary px-4 py-1">
+                                <KeyValueRow label={on ? "Punches" : "Card on file"} value={on ? punchWord(r.punches) : `Pay ${currency(r.charged)}`} />
+                                {on && <KeyValueRow label="Covers" value={`−${currency(r.credit)}`} />}
+                                <KeyValueRow label="Left on the card" value={`${r.leftAfter} of ${item.total}`} />
+                                <PunchDots item={item} pending={r.punches} size="sm" legend={false} className="pb-2.5" />
                             </div>
+                            {(stepper || notes.length > 0) && (
+                                <div className="flex flex-col gap-2 border-t border-secondary px-4 py-3">
+                                    {stepper && <PunchStepper value={r.units} max={r.max} onChange={(n) => onChange(r.line.id, n)} aria-label={`Punches on ${r.line.title}`} />}
+                                    {notes.map((n) => (
+                                        <p key={n} className="text-ios-footnote text-tertiary">
+                                            {n}
+                                        </p>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     );
                 })}

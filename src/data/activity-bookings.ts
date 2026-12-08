@@ -25,6 +25,51 @@ export const bayTimeTaken = (dayId: string, bay: string, time: string) => {
     return seed % (bay === "Any bay" ? 9 : 4) === 0;
 };
 
+type BayName = (typeof BAYS)[number];
+
+/**
+ * Dec 2 search inventory (Reviews › Dec 2 › Activity search): Dec 8–21, one character per BAY_TIMES
+ * slot, "." open and "x" booked. Fri Dec 11 and Sat Dec 19 are fully booked; Sat Dec 12, Thu Dec 17 and
+ * Sun Dec 20 have no 90 minute gap; on Sun Dec 13 (the scenario) Bay 2 has no 90 minute gap.
+ * Days outside this list fall back to bayTimeTaken.
+ */
+export const BAY_INVENTORY: Record<string, Record<BayName, string>> = {
+    "2026-12-08": { "Bay 1": "............", "Bay 2": "..xx........", "Bay 3": "xx......xx.." },
+    "2026-12-09": { "Bay 1": "....xx......", "Bay 2": "..xx....xx..", "Bay 3": "xx....xx...." },
+    "2026-12-10": { "Bay 1": "xxxx..xx....", "Bay 2": "....xx....xx", "Bay 3": "...x....xx.." },
+    "2026-12-11": { "Bay 1": "xxxxxxxxxxxx", "Bay 2": "xxxxxxxxxxxx", "Bay 3": "xxxxxxxxxxxx" },
+    "2026-12-12": { "Bay 1": "xxxx..xxxxxx", "Bay 2": "xxxxxxxx..xx", "Bay 3": "xxxxxxxxxxxx" },
+    "2026-12-13": { "Bay 1": "..xx........", "Bay 2": "xx..x.x.x.xx", "Bay 3": "xxxxxx....xx" },
+    "2026-12-14": { "Bay 1": "............", "Bay 2": ".x.x.x.x.x.x", "Bay 3": "xx....xx...." },
+    "2026-12-15": { "Bay 1": "..x.......xx", "Bay 2": "xx......xx..", "Bay 3": "x.x.x.x.x.x." },
+    "2026-12-16": { "Bay 1": "..xx....x...", "Bay 2": "xx....xx....", "Bay 3": "....xx......" },
+    "2026-12-17": { "Bay 1": "xx..xx..xx..", "Bay 2": "..xx..xx..xx", "Bay 3": "x..x..x..x.." },
+    "2026-12-18": { "Bay 1": "......xxxxxx", "Bay 2": "......xxxxxx", "Bay 3": ".....xxxxxxx" },
+    "2026-12-19": { "Bay 1": "xxxxxxxxxxxx", "Bay 2": "xxxxxxxxxxxx", "Bay 3": "xxxxxxxxxxxx" },
+    "2026-12-20": { "Bay 1": "xx..xx..xx..", "Bay 2": "..xx..xx..xx", "Bay 3": "x..x..x..x.." },
+    "2026-12-21": { "Bay 1": "............", "Bay 2": "....xx......", "Bay 3": "xx.........." },
+};
+
+/** Each BAY_TIMES slot is 30 minutes; the last booking ends by 9:00 PM. */
+export const BAY_SLOT_MINUTES = 30;
+
+const slotOpen = (dayId: string, bay: BayName, i: number) => {
+    const row = BAY_INVENTORY[dayId]?.[bay];
+    return row ? row[i] === "." : !bayTimeTaken(dayId, bay, BAY_TIMES[i]);
+};
+
+/** True when `bay` is free from `time` for `minutes`: every slot open, and it ends by close. "Any bay" = any one bay. */
+export const bayFits = (dayId: string, bay: string, time: string, minutes: number) => {
+    const start = BAY_TIMES.indexOf(time);
+    const slots = Math.ceil(minutes / BAY_SLOT_MINUTES);
+    if (start < 0 || start + slots > BAY_TIMES.length) return false;
+    const bays = bay === "Any bay" ? BAYS : BAYS.filter((b) => b === bay);
+    return bays.some((b) => Array.from({ length: slots }, (_, k) => start + k).every((i) => slotOpen(dayId, b, i)));
+};
+
+/** True when `bay` has at least one start time for `minutes` that day. */
+export const bayHasTime = (dayId: string, bay: string, minutes: number) => BAY_TIMES.some((t) => bayFits(dayId, bay, t, minutes));
+
 /** The upcoming bay reservation holding the Simulator Membership's 1 held punch. */
 export const BAY_BOOKINGS: Booking[] = [
     {

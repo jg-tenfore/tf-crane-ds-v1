@@ -10,7 +10,7 @@ import { ChoiceChips, RadioCardGroup } from "@/components/forms/choice";
 import { DateStrip, buildDays } from "@/components/navigation/date-strip";
 import { NavigationBar } from "@/components/navigation/navigation-bar";
 import { useStack } from "@/components/prototype/stack-navigator";
-import { BAYS, BAY_MAX_PLAYERS, BAY_TIMES, bayTimeTaken } from "@/data/activity-bookings";
+import { BAYS, BAY_MAX_PLAYERS, BAY_TIMES, bayFits, bayHasTime } from "@/data/activity-bookings";
 import type { GolferPunchCard } from "@/data/punch-card-use";
 import { BAY, REDEEM_CARDS, REDEEM_COPY, punchWord, searchPrice, type SearchPrice } from "@/data/punch-redeem";
 
@@ -32,7 +32,7 @@ const Label = ({ children, detail }: { children: string; detail?: string }) => (
 );
 
 /** Book a Bay's start-time grid (book-bay-screen.tsx). */
-const TimeGrid = ({ times, value, onChange }: { times: { id: string; taken: boolean }[]; value: string; onChange: (t: string) => void }) => (
+const TimeGrid = ({ times, value, onChange }: { times: { id: string; taken: boolean }[]; value: string | null; onChange: (t: string) => void }) => (
     <AriaToggleButtonGroup
         aria-label="Start time"
         selectionMode="single"
@@ -83,6 +83,30 @@ const OptionNote = ({ state }: { state?: SearchPrice }) => {
     return null;
 };
 
+/** What's still open for a pick. */
+const ANY_BAY = "Any bay";
+const lengthOpen = (day: string, m: number) => bayHasTime(day, ANY_BAY, m);
+const dayOpen = (day: string) => SEARCH_LENGTHS.some((m) => lengthOpen(day, m));
+
+interface Pick {
+    day: string;
+    minutes: SearchLength;
+    bay: string;
+    /** Null when the last pick made the start time unavailable. */
+    time: string | null;
+}
+
+/**
+ * After each pick, the later choices must still be open: a length that's booked up moves to the first
+ * open one, a bay with no time moves to "Any bay", and a start time that no longer fits is cleared.
+ */
+const settle = (p: Pick): Pick => {
+    const minutes = lengthOpen(p.day, p.minutes) ? p.minutes : (SEARCH_LENGTHS.find((m) => lengthOpen(p.day, m)) ?? p.minutes);
+    const bay = bayHasTime(p.day, p.bay, minutes) ? p.bay : ANY_BAY;
+    const time = p.time && bayFits(p.day, bay, p.time, minutes) ? p.time : null;
+    return { day: p.day, minutes, bay, time };
+};
+
 export interface ActivitySearchScreenProps {
     /** The golfer's punch cards (REDEEM_CARDS, or REDEEM_CARDS_SHORT for "not enough"). */
     cards?: GolferPunchCard[];
@@ -100,12 +124,14 @@ export interface ActivitySearchScreenProps {
 export const ActivitySearchScreen = ({ cards = REDEEM_CARDS, punchEnabled = true, initialMinutes = 90 }: ActivitySearchScreenProps) => {
     const stack = useStack();
     const days = useMemo(() => buildDays(new Date(BAY.date.getFullYear(), BAY.date.getMonth(), BAY.date.getDate() - 5)), []);
-    const [day, setDay] = useState(dayId(BAY.date));
+    const [pick, setPick] = useState<Pick>(() => settle({ day: dayId(BAY.date), minutes: initialMinutes, bay: ANY_BAY, time: BAY.time }));
     const [players, setPlayers] = useState("2");
-    const [minutes, setMinutes] = useState<SearchLength>(initialMinutes);
-    const [bay, setBay] = useState("Any bay");
-    const [time, setTime] = useState(BAY.time);
-    const times = BAY_TIMES.map((t) => ({ id: t, taken: t !== BAY.time && bayTimeTaken(day, bay, t) }));
+    const { day, minutes, bay, time } = pick;
+    const choose = (next: Partial<Pick>) => setPick((p) => settle({ ...p, ...next }));
+
+    const stripDays = days.map((d) => ({ ...d, isDisabled: !dayOpen(d.id) }));
+    const times = BAY_TIMES.map((t) => ({ id: t, taken: !bayFits(day, bay, t, minutes) }));
+    const openTimes = times.filter((t) => !t.taken).length;
 
     const states = Object.fromEntries(SEARCH_LENGTHS.map((m) => [m, punchEnabled ? searchPrice(cards, BAY.id, m) : undefined])) as Record<SearchLength, SearchPrice | undefined>;
     const chosen = states[minutes];
@@ -114,15 +140,15 @@ export const ActivitySearchScreen = ({ cards = REDEEM_CARDS, punchEnabled = true
         <Screen
             nav={<NavigationBar backLabel="Home" onBack={stack.pop} title="Book a Bay" titleAlign="center" />}
             footer={
-                <Button size="lg" fullWidth iconTrailing={ArrowRight} onPress={() => stack.push("redeem-checkout", { minutes })}>
-                    {chosen?.kind === "punch" ? `Review · ${punchWord(chosen.punches)}` : `Review · ${price(BAY.prices[minutes])}`}
+                <Button size="lg" fullWidth iconTrailing={ArrowRight} isDisabled={!time} onPress={() => stack.push("redeem-checkout", { minutes })}>
+                    {!time ? "Pick a start time" : chosen?.kind === "punch" ? `Review · ${punchWord(chosen.punches)}` : `Review · ${price(BAY.prices[minutes])}`}
                 </Button>
             }
         >
             <div className="space-y-6 pt-4">
                 <div>
                     <Label>Date</Label>
-                    <DateStrip days={days} selectedId={day} onChange={setDay} className="py-0.5" />
+                    <DateStrip days={stripDays} selectedId={day} onChange={(d) => choose({ day: d })} className="py-0.5" />
                 </div>
 
                 <div>
@@ -141,13 +167,17 @@ export const ActivitySearchScreen = ({ cards = REDEEM_CARDS, punchEnabled = true
                         <RadioCardGroup
                             label="Length"
                             value={String(minutes)}
-                            onChange={(v) => setMinutes(Number(v) as SearchLength)}
-                            options={SEARCH_LENGTHS.map((m) => ({
-                                id: String(m),
-                                label: `${m} min`,
-                                description: <OptionNote state={states[m]} />,
-                                detail: <OptionPrice normal={BAY.prices[m]} state={states[m]} />,
-                            }))}
+                            onChange={(v) => choose({ minutes: Number(v) as SearchLength })}
+                            options={SEARCH_LENGTHS.map((m) => {
+                                const open = lengthOpen(day, m);
+                                return {
+                                    id: String(m),
+                                    label: `${m} min`,
+                                    isDisabled: !open,
+                                    description: open ? <OptionNote state={states[m]} /> : "Booked up this day",
+                                    detail: <OptionPrice normal={BAY.prices[m]} state={open ? states[m] : undefined} />,
+                                };
+                            })}
                         />
                     </div>
                 </div>
@@ -155,13 +185,18 @@ export const ActivitySearchScreen = ({ cards = REDEEM_CARDS, punchEnabled = true
                 <div>
                     <Label>Bay</Label>
                     <div className="px-gutter">
-                        <SegmentedControl aria-label="Bay" value={bay} onChange={setBay} options={["Any bay", ...BAYS].map((b) => ({ id: b, label: b }))} />
+                        <SegmentedControl
+                            aria-label="Bay"
+                            value={bay}
+                            onChange={(b) => choose({ bay: b })}
+                            options={[ANY_BAY, ...BAYS].map((b) => ({ id: b, label: b, isDisabled: !bayHasTime(day, b, minutes) }))}
+                        />
                     </div>
                 </div>
 
                 <div>
-                    <Label detail="PM">Start time</Label>
-                    <TimeGrid times={times} value={time} onChange={setTime} />
+                    <Label detail={`PM · ${openTimes} open`}>Start time</Label>
+                    <TimeGrid times={times} value={time} onChange={(t) => choose({ time: t })} />
                 </div>
             </div>
         </Screen>

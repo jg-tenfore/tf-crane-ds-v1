@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { ScreenChromeContext } from "@/components/device/screen";
 import { TabBar } from "@/components/navigation/tab-bar";
 import { CRANE_TABS, type CraneTab } from "@/components/prototype/app-shell";
@@ -8,7 +8,7 @@ import { CourseInfoSheet, CourseProvider, LocationsDrawer } from "@/screens/chro
 import { homeScreens } from "@/screens/home";
 import { RedeemPunchCards, redeemScreens, type RedeemScreensOptions } from "@/screens/home/punch-redeem";
 import { PunchCardDetailScreen, PunchCardsScreen, profileScreens } from "@/screens/profile";
-import { ACTIVITIES_ONLY_CARD, CARD_B, CLINIC_LINE, PRODUCT_LINES, REDEEM_CARDS, REDEEM_CARDS_SHORT, bayLine } from "@/data/punch-redeem";
+import { ACTIVITIES_ONLY_CARD, CARD_A, CARD_B, CLINIC_LINE, PRODUCT_LINES, REDEEM_CARDS, REDEEM_CARDS_SHORT, bayLine } from "@/data/punch-redeem";
 
 /**
  * Redeem punch cards at checkout on the iPhone app (MOB-227, for Igor; backend WEB-1577). Same scenario,
@@ -117,6 +117,49 @@ export const ActivityBookingSheet: Story = {
     name: "Activity booking · Use punches on",
     parameters: caption("The Simulator Membership row opens \"Use punches on\": the bay checked, 2 punches, 1 of 5 left after, and the rounding note. 2 punches cover $60.00."),
     render: () => <Home top="redeem-checkout" checkout={{ initialSheetCardId: CARD_B.id }} />,
+};
+
+/* ---------- "Use punches on" with several items and larger text (Justin, Dec 8: option B) ---------- */
+
+/**
+ * iOS Larger Text at its biggest non-accessibility size (xxxLarge): the text styles the sheet uses,
+ * scaled the way Dynamic Type scales them.
+ */
+const LARGER_TEXT = {
+    "--text-ios-title3": "26px",
+    "--text-ios-title3--line-height": "32px",
+    "--text-ios-headline": "23px",
+    "--text-ios-headline--line-height": "29px",
+    "--text-ios-subheadline": "21px",
+    "--text-ios-subheadline--line-height": "27px",
+    "--text-ios-footnote": "19px",
+    "--text-ios-footnote--line-height": "24px",
+    "--text-ios-body": "23px",
+    "--text-ios-body--line-height": "29px",
+} as CSSProperties;
+
+/** The Golf & Range Card paying for two buckets and the clinic: two card lines, a stepper. */
+const severalItems = () => (
+    <Home top="redeem-checkout" viaSearch={false} checkout={{ lines: [...PRODUCT_LINES.filter((l) => l.kind === "product"), CLINIC_LINE], title: "Cart", backLabel: "Home", initialSheetCardId: CARD_A.id }} />
+);
+
+const SHEET_NOTE =
+    "A white card per line: the title full width with the check on the right, then Punches / Covers / Left on the card as label and value rows with the dots, then the stepper and notes. Each fact is its own row, so larger text grows the card's height instead of squeezing.";
+
+export const SheetSeveralItems: Story = {
+    name: "Use punches on · several items",
+    parameters: caption(`${SHEET_NOTE} Here the Golf & Range Card pays for 2 buckets and the clinic.`),
+    render: severalItems,
+};
+
+export const SheetLargerText: Story = {
+    name: "Use punches on · larger text",
+    parameters: caption(`${SHEET_NOTE} At iOS Larger Text xxxLarge.`),
+    render: () => (
+        <div style={LARGER_TEXT} className="contents">
+            {severalItems()}
+        </div>
+    ),
 };
 
 export const ActivityBookingPayInstead: Story = {
