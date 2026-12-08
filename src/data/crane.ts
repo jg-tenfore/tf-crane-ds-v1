@@ -39,7 +39,17 @@ export interface Course {
     /** Holes and par of the main course, when known (shown on organization home pages, e.g. MCG). */
     holes?: number;
     par?: number;
+    /**
+     * The course's cancellation window in hours (a course setting in Buck). Cancel before it and punches
+     * come back and payments are refunded; later, or a no-show, uses them. TenFore just follows it.
+     * Unset = DEFAULT_CANCEL_WINDOW_HOURS.
+     */
+    cancelWindowHours?: number;
 }
+
+/** The cancellation window the prototype's courses use when they don't set their own. */
+export const DEFAULT_CANCEL_WINDOW_HOURS = 24;
+export const cancelWindowHours = (course?: Pick<Course, "cancelWindowHours">) => course?.cancelWindowHours ?? DEFAULT_CANCEL_WINDOW_HOURS;
 
 export const COURSES: Course[] = [
     {

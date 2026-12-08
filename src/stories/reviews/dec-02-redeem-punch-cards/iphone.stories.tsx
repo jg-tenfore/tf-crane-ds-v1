@@ -33,8 +33,8 @@ type Story = StoryObj;
 
 const caption = (story: string) => ({ docs: { description: { story } } });
 
-const Chrome = ({ tab, children }: { tab: CraneTab; children: ReactNode }) => (
-    <CourseProvider>
+const Chrome = ({ tab, cancelWindowHours, children }: { tab: CraneTab; cancelWindowHours?: number; children: ReactNode }) => (
+    <CourseProvider courseOverride={cancelWindowHours ? { cancelWindowHours } : undefined}>
         <ScreenChromeContext.Provider value={{ hasTabBar: true }}>
             {children}
             <TabBar items={CRANE_TABS} activeId={tab} onChange={() => {}} />
@@ -45,12 +45,12 @@ const Chrome = ({ tab, children }: { tab: CraneTab; children: ReactNode }) => (
 );
 
 /** Home tab stack: Home › Book a Bay (search) › checkout, opened at `top`, so Back and Review work. */
-const Home = ({ top, ...options }: RedeemScreensOptions & { top: "redeem-search" | "redeem-checkout"; viaSearch?: boolean }) => {
+const Home = ({ top, cancelWindowHours, ...options }: RedeemScreensOptions & { top: "redeem-search" | "redeem-checkout"; viaSearch?: boolean; cancelWindowHours?: number }) => {
     const { viaSearch = true, ...opts } = options;
     const stack: Route[] =
         top === "redeem-search" ? [{ name: "home" }, { name: "redeem-search" }] : viaSearch ? [{ name: "home" }, { name: "redeem-search" }, { name: "redeem-checkout" }] : [{ name: "home" }, { name: "redeem-checkout" }];
     return (
-        <Chrome tab="home">
+        <Chrome tab="home" cancelWindowHours={cancelWindowHours}>
             <StackNavigator screens={{ ...homeScreens, ...redeemScreens(opts) }} initialRoute="home" initialStack={stack} />
         </Chrome>
     );
@@ -135,6 +135,14 @@ export const ActivityBooking: Story = {
     name: "Activity booking · 90 min",
     parameters: caption("90-min bay: Pay with shows Simulator Membership · 2 punches · −$60.00, 1 of 5 left after, held until check-in. Total $0, Complete order."),
     render: () => <Home top="redeem-checkout" />,
+};
+
+export const ActivityBookingCourseWindow: Story = {
+    name: "Activity booking · course sets the cancel window",
+    parameters: caption(
+        "The cancel rule is the course's, not ours (Justin, Dec 8). Here the course sets a 48-hour cancellation window, so the held notice says \"Cancel at least 48 hours ahead and your punches come back.\" Every other story uses the example courses' 24.",
+    ),
+    render: () => <Home top="redeem-checkout" cancelWindowHours={48} />,
 };
 
 export const ActivityBookingSheet: Story = {

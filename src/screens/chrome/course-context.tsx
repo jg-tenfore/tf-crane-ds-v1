@@ -28,10 +28,12 @@ export interface CourseProviderProps {
     initialSavedIds?: string[];
     /** Fires when the active course or My Courses changes (for persistence). */
     onChange?: (state: { courseId: string; savedIds: string[] }) => void;
+    /** Stories: change a setting on the active course, e.g. `{ cancelWindowHours: 48 }`. */
+    courseOverride?: Partial<Course>;
     children: ReactNode;
 }
 
-export const CourseProvider = ({ initialCourseId = "sagamore-hampton", initialSavedIds, onChange, children }: CourseProviderProps) => {
+export const CourseProvider = ({ initialCourseId = "sagamore-hampton", initialSavedIds, onChange, courseOverride, children }: CourseProviderProps) => {
     const [courseId, setCourseId] = useState(initialCourseId);
     const [savedIds, setSavedIds] = useState(() => {
         const ids = initialSavedIds ?? COURSES.filter((c) => c.saved).map((c) => c.id);
@@ -46,7 +48,7 @@ export const CourseProvider = ({ initialCourseId = "sagamore-hampton", initialSa
     const [infoOpen, setInfoOpen] = useState(false);
 
     const value: CourseContextValue = {
-        course: courseById(courseId),
+        course: courseOverride ? { ...courseById(courseId), ...courseOverride } : courseById(courseId),
         setCourseId: (id) => {
             setCourseId(id);
             setSavedIds((s) => (s.includes(id) ? s : [...s, id]));

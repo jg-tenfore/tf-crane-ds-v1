@@ -8,8 +8,8 @@ import { WebDialog } from "@/components/web/web-dialog";
 import { useWebFrame } from "@/components/web/web-frame";
 import { Panel, WebPage } from "@/components/web/web-layout";
 import { useWebRouter, WebLink } from "@/components/web/web-router";
-import { currency, PAYMENT_CARDS, USER } from "@/data/crane";
-import { punchesLeft, PUNCH_CANCEL_CUTOFF_HOURS } from "@/data/punch-card-use";
+import { cancelWindowHours, currency, PAYMENT_CARDS, USER } from "@/data/crane";
+import { punchesLeft } from "@/data/punch-card-use";
 import { punchWord, REDEEM_COPY } from "@/data/punch-redeem";
 import { beforeCutoff, reservationCutoff, usePunchCards } from "../punch-cards-store";
 import { useWebSession, WebShell } from "../web-shell";
@@ -41,7 +41,7 @@ const btn = "h-11 rounded-lg px-4 text-md";
 
 /**
  * A simulator bay reservation (Nov 30): the confirmation after booking, and where it's managed.
- * Shows the punch it holds (or what was paid), the 24-hour cutoff, and Cancel, which says up front
+ * Shows the punch it holds (or what was paid), the course's cancellation window, and Cancel, which says up front
  * whether the punch comes back. Booked from /activities; also linked from the bay booking panel,
  * Account › Activity and the Wallet.
  */
@@ -78,8 +78,10 @@ export const ActivityReservationPage = ({ id, cancelOpen = false }: ActivityRese
     const item = card?.items.find((i) => i.id === r.itemId);
     const punch = r.punches > 0;
     const cancelled = r.status === "cancelled";
-    const early = beforeCutoff(r);
-    const cutoff = fmtCutoff(reservationCutoff(r, PUNCH_CANCEL_CUTOFF_HOURS));
+    // The course sets the cancellation window; we just follow it (Justin, Dec 8).
+    const hours = cancelWindowHours(course);
+    const early = beforeCutoff(r, hours);
+    const cutoff = fmtCutoff(reservationCutoff(r, hours));
     const paid = r.paid ?? 0;
     const pay = PAYMENT_CARDS[0];
     const cardLabel = card ? `${card.name} #${card.number}` : "your punch card";
@@ -91,10 +93,10 @@ export const ActivityReservationPage = ({ id, cancelOpen = false }: ActivityRese
         r.outcome === "returned"
             ? `Your ${many ? "punches are" : "punch is"} back on your ${card?.name ?? "punch card"}.`
             : r.outcome === "spent"
-              ? `It was cancelled inside ${PUNCH_CANCEL_CUTOFF_HOURS} hours, so ${thePunch} ${many ? "were" : "was"} used.`
+              ? `It was cancelled inside the course's ${hours}-hour window, so ${thePunch} ${many ? "were" : "was"} used.`
               : r.outcome === "refunded"
                 ? `We refunded ${currency(paid)} to your ${pay.brand} •••• ${pay.last4}.`
-                : `It was cancelled inside ${PUNCH_CANCEL_CUTOFF_HOURS} hours, so the ${currency(paid)} isn't refunded.`;
+                : `It was cancelled inside the course's ${hours}-hour window, so the ${currency(paid)} isn't refunded.`;
 
     return (
         <WebShell active="activities">
@@ -197,8 +199,8 @@ export const ActivityReservationPage = ({ id, cancelOpen = false }: ActivityRese
                                 ) : (
                                     <Notice tone="warning" className="mt-4 rounded-lg text-sm">
                                         {punch
-                                            ? `It starts within ${PUNCH_CANCEL_CUTOFF_HOURS} hours, so cancelling now uses your punch. Not showing up uses it too.`
-                                            : `It starts within ${PUNCH_CANCEL_CUTOFF_HOURS} hours, so it can't be refunded.`}
+                                            ? `It's inside the course's ${hours}-hour window, so cancelling now uses your ${many ? "punches" : "punch"}. Not showing up uses ${many ? "them" : "it"} too.`
+                                            : `It's inside the course's ${hours}-hour window, so it can't be refunded.`}
                                     </Notice>
                                 ))}
                             {punch && !cancelled && early && <p className="mt-2 text-center text-xs text-tertiary">After that, or if you don't show up, {thePunch} {many ? "are" : "is"} used.</p>}
@@ -260,12 +262,12 @@ export const ActivityReservationPage = ({ id, cancelOpen = false }: ActivityRese
                 {punch ? (
                     early ? (
                         <Notice tone="success" title={many ? "Your punches come back" : "Your punch comes back"} className="rounded-lg text-sm">
-                            You're cancelling before the {PUNCH_CANCEL_CUTOFF_HOURS}-hour cutoff ({cutoff}), so {thePunch} {many ? "go" : "goes"} back on your {card?.name ?? "punch card"}
+                            You're cancelling before the course's {hours}-hour window ({cutoff}), so {thePunch} {many ? "go" : "goes"} back on your {card?.name ?? "punch card"}
                             {item ? `. You'll have ${punchesLeft(item) + r.punches} of ${item.total} left.` : "."}
                         </Notice>
                     ) : (
                         <Notice tone="warning" title={many ? "Your punches will be used" : "Your punch will be used"} className="rounded-lg text-sm">
-                            The {PUNCH_CANCEL_CUTOFF_HOURS}-hour cutoff was {cutoff}. Cancelling now uses {thePunch}, the same as a no-show.
+                            The course's {hours}-hour window ended {cutoff}. Cancelling now uses {thePunch}, the same as a no-show.
                         </Notice>
                     )
                 ) : early ? (
@@ -273,7 +275,7 @@ export const ActivityReservationPage = ({ id, cancelOpen = false }: ActivityRese
                         We'll refund {currency(paid)} to your {pay.brand} •••• {pay.last4}.
                     </p>
                 ) : (
-                    <p className="text-md text-tertiary">It starts within {PUNCH_CANCEL_CUTOFF_HOURS} hours, so the {currency(paid)} can't be refunded.</p>
+                    <p className="text-md text-tertiary">It's inside the course's {hours}-hour window, so the {currency(paid)} can't be refunded.</p>
                 )}
             </WebDialog>
         </WebShell>

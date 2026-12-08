@@ -11,6 +11,7 @@ import { cx } from "@/utils/cx";
 import { Tag } from "@/components/base/badge";
 import { PageHeader, WebPage } from "@/components/web/web-layout";
 import { WebLink } from "@/components/web/web-router";
+import { cancelWindowHours } from "@/data/crane";
 import type { GolferPunchCard } from "@/data/punch-card-use";
 import { BAY, bayLine, REDEEM_CARDS, REDEEM_COPY, searchPrice } from "@/data/punch-redeem";
 import { useWebSession, WebShell } from "../web-shell";
@@ -119,7 +120,7 @@ export const ActivitySearchPage = ({ cards = REDEEM_CARDS, punchEnabled = true }
                             </li>
                         ))}
                     </ul>
-                    <p className="mt-3 text-xs text-tertiary">Per bay, not per player · Free cancellation up to 24 hours before</p>
+                    <p className="mt-3 text-xs text-tertiary">Per bay, not per player · {REDEEM_COPY.freeCancel(cancelWindowHours(course))}</p>
                 </section>
             </WebPage>
         </WebShell>

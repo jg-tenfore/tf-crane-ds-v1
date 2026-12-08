@@ -5,12 +5,13 @@ import { cx } from "@/utils/cx";
 import { PageHeader, SectionHeading, WebPage } from "@/components/web/web-layout";
 import { useWebFrame } from "@/components/web/web-frame";
 import { useWebRouter, WebLink } from "@/components/web/web-router";
-import { currency, PAYMENT_CARDS, TODAY, USER } from "@/data/crane";
+import { cancelWindowHours, currency, PAYMENT_CARDS, TODAY, USER } from "@/data/crane";
 import { punchesLeft, punchForActivity } from "@/data/punch-card-use";
+import { REDEEM_COPY } from "@/data/punch-redeem";
 import { usePunchCards } from "../punch-cards-store";
 import { useWebSession, WebShell } from "../web-shell";
 import { WebSwitch } from "../checkout/checkout-ui";
-import { ActivityPunchPanel, PUNCH_CANCEL_POLICY, reservationPath } from "./activity-punch-ui";
+import { ActivityPunchPanel, punchCancelPolicy, reservationPath } from "./activity-punch-ui";
 import { addDays, fmtDay, fmtMinutes, IMAGES, OTHER_ACTIVITIES, parseIso, SIM_BAYS, SIM_CLOSE, SIM_SLOTS, simHourlyRate, simIsBooked, toIso } from "./events-data";
 import { AddToCalendar, ConfirmDialog, focusRing, MobileActionBar, money, SideCard, Stepper, SummaryLine, WebButton, type DialogStep } from "./events-ui";
 
@@ -142,7 +143,7 @@ export const ActivitiesPage = ({ initialDate = DAYS[1], initialBay = 0, initialS
                     <WebButton size="lg" fullWidth className="mt-4" isDisabled={start == null} onPress={book}>
                         {usePunch ? "Book with 1 punch" : "Book bay"}
                     </WebButton>
-                    <p className="mt-2.5 text-center text-xs text-tertiary">{usePunch ? "Cancel 24 hours ahead and the punch comes back" : "Free cancellation up to 24 hours before"}</p>
+                    <p className="mt-2.5 text-center text-xs text-tertiary">{usePunch ? REDEEM_COPY.cancelRule(1, cancelWindowHours(course)) : REDEEM_COPY.freeCancel(cancelWindowHours(course))}</p>
                 </>
             )}
         </SideCard>
@@ -442,7 +443,7 @@ export const ActivitiesPage = ({ initialDate = DAYS[1], initialBay = 0, initialS
                 total={usePunch ? 0 : total}
                 mode={usePunch ? "free" : "pay"}
                 totalValue={usePunch ? "1 punch" : undefined}
-                policy={usePunch ? PUNCH_CANCEL_POLICY : "Free cancellation up to 24 hours before your start time."}
+                policy={usePunch ? punchCancelPolicy(course) : `${REDEEM_COPY.freeCancel(cancelWindowHours(course))} your start time.`}
                 confirmLabel={usePunch ? "Book with 1 punch" : `Pay ${money(total)}`}
                 done={{ title: "Bay booked", body: `Check in at the Simulator Lounge 10 minutes early. Receipt sent to ${USER.email} (${PAYMENT_CARDS[0].brand} •••• ${PAYMENT_CARDS[0].last4}).` }}
             />

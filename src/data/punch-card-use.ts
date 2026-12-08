@@ -20,7 +20,7 @@
  * on a "60 min each" line a 90-minute booking uses 2 punches. A line with no length is still 1 punch per
  * booking, so the Simulator Membership below (no length) keeps its Nov 30 behaviour.
  */
-import { TODAY } from "./crane";
+import { DEFAULT_CANCEL_WINDOW_HOURS, TODAY } from "./crane";
 
 export type PunchKind = "round" | "transport" | "activity" | "product" | "clinic" | "lesson";
 
@@ -47,8 +47,12 @@ export interface GolferPunchCard {
     items: PunchItem[];
 }
 
-/** Cancel an activity reservation at least this long before it starts and its punch comes back. */
-export const PUNCH_CANCEL_CUTOFF_HOURS = 24;
+/**
+ * The course's cancellation window (Justin, Dec 8: "the cancel rule is set by the course"). Cancel an
+ * activity reservation before it and its punches come back; later, or a no-show, uses them. The number is
+ * the course's setting, never ours; the prototype's courses use 24.
+ */
+export const COURSE_CANCEL_WINDOW_HOURS = DEFAULT_CANCEL_WINDOW_HOURS;
 
 /** The sample golfer's cards: a golf & range card, and a simulator membership with 2 punches left. */
 export const GOLFER_PUNCH_CARDS: GolferPunchCard[] = [
@@ -141,8 +145,9 @@ export const punchesForActivity = (item: PunchItem, durationMinutes: number) => 
  */
 export const punchesForLine = (item: PunchItem, qty: number) => Math.min(qty, punchesLeft(item));
 
-/** Can this activity reservation still be cancelled with the punch returned? */
-export const punchReturnedOnCancel = (startsAt: Date, now: Date = TODAY) => startsAt.getTime() - now.getTime() >= PUNCH_CANCEL_CUTOFF_HOURS * 3_600_000;
+/** Can this activity reservation still be cancelled with the punch returned? (Before the course's cancellation window.) */
+export const punchReturnedOnCancel = (startsAt: Date, now: Date = TODAY, windowHours: number = COURSE_CANCEL_WINDOW_HOURS) =>
+    startsAt.getTime() - now.getTime() >= windowHours * 3_600_000;
 
 /* ------------------------------------------------------------------ */
 /* At the register: the card's code, and its history (Nov 30 follow-up) */
@@ -198,7 +203,7 @@ const day = (m: number, d: number) => new Date(2026, m - 1, d);
  * bay cancelled in time (held Sep 26, returned Sep 28).
  */
 export const PUNCH_HISTORY: PunchActivity[] = [
-    { id: "ph-12", cardId: "pc-sim", itemId: "pi-sim", kind: "held", title: "Simulator bay", detail: "Held for Mon, Oct 12 · returned if cancelled 24 hours ahead", date: day(10, 7), punches: 1, leftAfter: 2 },
+    { id: "ph-12", cardId: "pc-sim", itemId: "pi-sim", kind: "held", title: "Simulator bay", detail: `Held for Mon, Oct 12 · returned if cancelled ${COURSE_CANCEL_WINDOW_HOURS} hours ahead`, date: day(10, 7), punches: 1, leftAfter: 2 },
     { id: "ph-11", cardId: "pc-golf-range", itemId: "pi-rounds", kind: "redeemed", title: "Round at check-in", detail: "Sagamore Spring · 8:10 AM tee time", date: day(10, 3), punches: 1, leftAfter: 17 },
     { id: "ph-10", cardId: "pc-sim", itemId: "pi-sim", kind: "used", title: "Simulator bay", detail: "Bay 1 · 1 hr", date: day(10, 1), punches: 1, leftAfter: 3 },
     { id: "ph-09", cardId: "pc-sim", itemId: "pi-sim", kind: "returned", title: "Simulator bay cancelled", detail: "Cancelled 2 days ahead · punch returned", date: day(9, 28), punches: -1, leftAfter: 4 },

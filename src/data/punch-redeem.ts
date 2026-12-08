@@ -21,7 +21,7 @@
  * - Behind the course flag `course-punch-card-items`: off, checkout has no punch card at all.
  */
 import { TODAY } from "./crane";
-import { punchesLeft, type GolferPunchCard, type PunchItem } from "./punch-card-use";
+import { COURSE_CANCEL_WINDOW_HOURS, punchesLeft, type GolferPunchCard, type PunchItem } from "./punch-card-use";
 
 /* ------------------------------------------------------------------ */
 /* The scenario (agreed with Fox)                                       */
@@ -287,7 +287,13 @@ export const REDEEM_COPY = {
     usedAfter: (card: GolferPunchCard) => `${card.name} is used after this card`,
     /** Activities (Nov 30 strings). */
     held: (punches: number) => `${punchWord(punches)} held for this booking. ${punches === 1 ? "It's" : "They're"} used when you check in.`,
-    cancelRule: (punches = 1) => `Cancel at least 24 hours ahead and your ${punches === 1 ? "punch comes" : "punches come"} back.`,
+    /** The course's cancellation window (`hours`, a course setting), short: checkout, held notice, wallet. */
+    cancelRule: (punches = 1, hours = COURSE_CANCEL_WINDOW_HOURS) => `Cancel at least ${hours} hours ahead and your ${punches === 1 ? "punch comes" : "punches come"} back.`,
+    /** The same rule in full, naming the course that sets it: booking and reservation pages. */
+    cancelPolicy: (course: string, punches = 1, hours = COURSE_CANCEL_WINDOW_HOURS) =>
+        `${course} lets you cancel up to ${hours} hours ahead. Cancel by then and your ${punches === 1 ? "punch comes" : "punches come"} back. Later, or a no-show, uses ${punches === 1 ? "it" : "them"}.`,
+    /** No punch: the course's window for a refund. */
+    freeCancel: (hours = COURSE_CANCEL_WINDOW_HOURS) => `Free cancellation up to ${hours} hours before`,
     /** History row after a golfer cancel (WEB-1577: back to the same card line). */
     returned: (punches: number, card: GolferPunchCard) => `Cancelled · ${punchWord(punches)} returned to ${card.name}`,
 };

@@ -6,7 +6,7 @@ import { Screen } from "@/components/device/screen";
 import { Notice } from "@/components/feedback/notice";
 import { NavigationBar } from "@/components/navigation/navigation-bar";
 import { useStack } from "@/components/prototype/stack-navigator";
-import { currency, type Booking } from "@/data/crane";
+import { currency, type Booking, cancelWindowHours } from "@/data/crane";
 import type { GolferPunchCard } from "@/data/punch-card-use";
 import { BAY, REDEEM_CARDS, REDEEM_COPY, allTicked, redeem, redeemTotals, type RedeemChoice, type RedeemLine, type RedeemRow } from "@/data/punch-redeem";
 import { CancelPolicyNotice } from "@/screens/bookings/bay-reservation-screens";
@@ -145,7 +145,7 @@ export const RedeemCheckoutScreen = ({
                     <div className="px-gutter">
                         {held > 0 ? (
                             <Notice tone="info" title={REDEEM_COPY.held(held)}>
-                                {REDEEM_COPY.cancelRule(held)}
+                                {REDEEM_COPY.cancelRule(held, cancelWindowHours(course))}
                             </Notice>
                         ) : (
                             <CancelPolicyNotice booking={draftBooking(activities[0], course)} />
