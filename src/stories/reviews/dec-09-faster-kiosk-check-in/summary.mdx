@@ -1,0 +1,79 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Banner, Callout, DocLink, DocPage, DocTable, Pill, Section } from "../../docs-kit/docs-kit";
+
+<Meta title="Reviews/Dec 9 – Faster kiosk check-in/Summary" />
+
+export const ios = (id) => `reviews-dec-9-faster-kiosk-check-in-iphone-app--${id}`;
+export const JACKRABBIT_SB = "https://jg-tenfore.github.io/tf-jackrabbit-ds-v1/";
+export const jr = (kind, id) => `${JACKRABBIT_SB}?path=/${kind}/${id}`;
+export const JACKRABBIT_REPO = "https://github.com/jg-tenfore/tf-jackrabbit-ds-v1";
+
+<DocPage>
+
+<Banner
+    eyebrow="Review · Dec 9, 2026"
+    title="Faster kiosk check-in, on the iPhone app"
+    pills={<><Pill>iPhone app</Pill><Pill>With TF JackRabbit (kiosk)</Pill><Pill tone="mint">For review before Linear</Pill></>}
+    actions={<><DocLink to={ios("a-home-tee-time-today")}>A · Home card</DocLink><DocLink to={ios("b-lock-screen-pass-raised")}>B · Pass on the lock screen</DocLink><DocLink to={ios("c-approve-sheet")}>C · Approve sheet</DocLink></>}
+>
+    Three ways a golfer signs in and checks in at the course's kiosk with the Crane app, so nobody types a name or email on the kiosk. This folder is the phone side; the kiosk side is TF JackRabbit's matching review. The screens are built from Crane's own parts (Screen, nav bars, the Liquid Glass tab bar, BottomSheet, Button, the text-ios sizes) with the same golfer, tee time and codes as JackRabbit.
+</Banner>
+
+<Section title="The six screens">
+<DocTable
+    columns={["Option", "Screen", "What it shows", "In Crane today?"]}
+    widths={["16%", "24%", "42%", "18%"]}
+    rows={[
+        [<strong>A · Scan your Crane code</strong>, <DocLink to={ios("a-home-tee-time-today")}>Home on a tee-time day</DocLink>, "\"Tee time today · 10:30 AM / Check in at the kiosk / Show my kiosk code\" above the tee sheet. All day whenever there's a tee time today, no location permission.", "New card"],
+        ["", <DocLink to={ios("a-kiosk-sign-in")}>Kiosk Sign-In</DocLink>, <>Today's screen, opened from the card. Also at <DocLink to="prototypes-iphone-app-profile-∕-account-kiosk-sign-in--default">Profile ∕ Account › Kiosk Sign-In</DocLink>.</>, "Unchanged"],
+        [<strong>B · Tap phone or card</strong>, <DocLink to={ios("b-wallet-pass-on-profile")}>Wallet pass on Profile</DocLink>, "Add to Wallet really adds the member pass, with a footnote on what it's for.", "Card exists; adding is new"],
+        ["", <DocLink to={ios("b-lock-screen-pass-raised")}>Lock screen, pass raised</DocLink>, "Near the kiosk the member pass comes up: \"Hold Near Reader · Pro shop kiosk\".", "New (system surface)"],
+        ["", <DocLink to={ios("b-lock-screen-checked-in")}>Lock screen, checked in</DocLink>, "The pass says Done and Crane's notification confirms the check-in.", "New (system surface)"],
+        [<strong>C · Approve on your phone</strong>, <DocLink to={ios("c-approve-sheet")}>Approve sheet</DocLink>, "After scanning the kiosk's QR: the course logo, \"Sign in to the Sagamore Spring kiosk?\", the kiosk's code, Approve with Face ID or Not me.", "New sheet"],
+    ]}
+/>
+</Section>
+
+<Section title="Decided with Justin (Dec 9)">
+<DocTable
+    columns={["Decision", "What it means"]}
+    widths={["30%", "70%"]}
+    rows={[
+        [<strong>The Home card shows all day</strong>, "Whenever the golfer has a tee time today. No location permission needed."],
+        [<strong>Option C's code</strong>, "The kiosk shows one code as both the QR and six typed characters, \"4K7 Q9M\": Crane's alphabet (0–9, A–Z without I and O), new every 2 minutes, one kiosk, once. Payload crane://kiosk-pair?code=…&kiosk=…. A typed field takes 6 characters with a space after the third."],
+        [<strong>Check-in means arrive and pay</strong>, "Checking in at the kiosk takes what's still owed on the tee time (JackRabbit's kiosk screens show the payment)."],
+    ]}
+/>
+</Section>
+
+<Section title="New to Crane">
+<DocTable
+    columns={["What", "Where it lives"]}
+    widths={["40%", "60%"]}
+    rows={[
+        ["Kiosk card on Home", "src/screens/home/kiosk-check-in/kiosk-check-in-card.tsx, shown through TeeSheetScreen's new banner prop"],
+        ["Lock screen and member pass", "src/screens/home/kiosk-check-in/lock-screen.tsx. An iOS surface, not an app screen: Crane has no lock screen pattern yet"],
+        ["Approve sheet", "src/screens/home/kiosk-check-in/approve-kiosk-sheet.tsx, on BottomSheet's medium detent"],
+        ["Tap waves, Done check, club crest, app glyph", "src/screens/home/kiosk-check-in/kiosk-icons.tsx: JackRabbit's Higgsfield SVGs, not in @untitledui/icons"],
+        ["Wallet Pass footnote, Kiosk Sign-In back label", "Optional props on ProfileScreen (walletPassNote) and KioskSignInScreen (backLabel). Nothing else changes on those screens"],
+    ]}
+/>
+</Section>
+
+<Section title="References">
+<DocTable
+    columns={["Where", "What"]}
+    widths={["40%", "60%"]}
+    rows={[
+        [<DocLink href={jr("docs", "reviews-dec-9-faster-check-in-summary--docs")}>TF JackRabbit · Dec 9 Summary</DocLink>, "Reviews › Dec 9 – Faster check-in › Summary: the kiosk side of all three options"],
+        [<>On the phone: <DocLink href={jr("story", "reviews-dec-9-faster-check-in-option-a-scan-your-crane-code--on-the-phone")}>A</DocLink> · <DocLink href={jr("story", "reviews-dec-9-faster-check-in-option-b-tap-phone-or-card--on-the-phone")}>B</DocLink> · <DocLink href={jr("story", "reviews-dec-9-faster-check-in-option-c-approve-on-your-phone--on-the-phone")}>C</DocLink></>, "JackRabbit's iPhone 18 Pro device mockups of these screens. They keep Dec 9 and a \"Today\" tee time card; Crane's follow the real Home and its sample date, Oct 9"],
+        [<DocLink href={JACKRABBIT_REPO}>tf-jackrabbit-ds-v1 on GitHub</DocLink>, "src/reviews/faster-check-in: the kiosk screens, the pairing code and the original icons"],
+        [<DocLink to="prototypes-iphone-app-screen-index--docs">iPhone App Screen Index</DocLink>, "Once an option is picked, its screens move there: the Home card to App Chrome › Home, the pass to Profile ∕ Account › Profile, the approve sheet to Profile ∕ Account › Kiosk Sign-In"],
+    ]}
+/>
+<Callout title="Nothing has gone to Linear">
+    For review in Storybook first. No tickets or comments until Justin says so.
+</Callout>
+</Section>
+
+</DocPage>

@@ -14,13 +14,15 @@ export interface KioskSignInScreenProps {
     lifetime?: number;
     /** First code shown (stories pin it so screenshots are stable). */
     initialCode?: string;
+    /** Back button label: "Profile" (default), or "Home" when opened from Home's kiosk card (Dec 9 review). */
+    backLabel?: string;
 }
 
 /**
  * Kiosk Sign-In (IMG_2178) — a short-lived QR the course kiosk scans. The pill counts
  * down and a fresh code is issued when it hits zero.
  */
-export const KioskSignInScreen = ({ lifetime = 30, initialCode = "7K2QF9X4M8TC3WHD" }: KioskSignInScreenProps) => {
+export const KioskSignInScreen = ({ lifetime = 30, initialCode = "7K2QF9X4M8TC3WHD", backLabel }: KioskSignInScreenProps) => {
     const [{ code, left }, setState] = useState({ code: initialCode, left: lifetime });
 
     useEffect(() => {
@@ -31,7 +33,7 @@ export const KioskSignInScreen = ({ lifetime = 30, initialCode = "7K2QF9X4M8TC3W
     }, [lifetime]);
 
     return (
-        <Screen nav={<ProfileNav title="Kiosk Sign-In" />}>
+        <Screen nav={<ProfileNav title="Kiosk Sign-In" backLabel={backLabel} />}>
             <div className="flex flex-col items-center px-gutter pt-3.5">
                 <p className="text-ios-subheadline text-tertiary">Show this code at the kiosk to sign in.</p>
 
