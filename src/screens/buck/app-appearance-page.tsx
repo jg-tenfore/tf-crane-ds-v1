@@ -218,7 +218,7 @@ export interface AppAppearancePageProps {
     focusSection?: AppearanceSectionId;
     /** Renders the phone (frame included) for the current settings. Default: the themed club home (`ClubHomePreview`). */
     renderPreview?: (state: AppearancePreviewState) => ReactNode;
-    /** Scale of the phone in the sticky preview (the bezel frame is 428 × 900). Default 0.73. */
+    /** Scale of the phone in the sticky preview (the iPhone 18 Pro is 443 × 905). Default 0.73. */
     previewScale?: number;
 }
 
@@ -1446,7 +1446,7 @@ const ReviewFooter = ({
 /* Preview                                                              */
 /* ------------------------------------------------------------------ */
 
-/** The device frame: 402 × 874 plus a 13 pt bezel. */
+/** The device frame: the 402 × 874 screen inside the real iPhone 18 Pro. */
 const FRAME = CLUB_PREVIEW_SIZE.device;
 
 /** The default preview: the themed club home, at full size (PreviewPanel scales it). */

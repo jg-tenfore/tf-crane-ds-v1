@@ -6,6 +6,10 @@ import { NAV_CHROME_HEIGHT, TAB_BAR_CHROME_HEIGHT } from "@/components/device/sc
  * Every Crane screen is designed at **iPhone 17: 402 × 874 pt** (1206 × 2622 px @3x —
  * the size of the reference screenshots). This page documents the safe areas and
  * chrome heights that `Screen` uses to lay content out.
+ *
+ * Mockups show that screen inside a real iPhone 18 Pro (ls.graphics, Dec 9): the live screen sits behind the
+ * device's glass, masked to its exact shape, so the corners and the Dynamic Island are the device's own. Only the
+ * frame changed; the screen is still 402 × 874 with the same safe areas. `bare` keeps the rounded screen alone.
  */
 const meta = {
     title: "Design System/Styles/Device",

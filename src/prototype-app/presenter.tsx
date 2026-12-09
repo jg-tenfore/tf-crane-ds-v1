@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, LogIn01, LogOut01, Phone01, RefreshCcw01, Monitor01 } from "@untitledui/icons";
-import { IPhoneFrame, IPHONE_17 } from "@/components/device/iphone-frame";
+import { IPhoneFrame, IPHONE_17, IPHONE_DEVICE } from "@/components/device/iphone-frame";
 import { ToastProvider } from "@/components/feedback/toast";
 import { CraneAppIcon } from "@/components/foundations/logos";
 import { USER } from "@/data/crane";
@@ -324,8 +324,8 @@ const normalize = (hash: string) => {
 };
 
 const FitStage = ({ frame, children }: { frame: "device" | "bare"; children: ReactNode }) => {
-    const w = frame === "device" ? IPHONE_17.width + 26 : IPHONE_17.width;
-    const h = frame === "device" ? IPHONE_17.height + 26 : IPHONE_17.height;
+    const w = frame === "device" ? IPHONE_DEVICE.width : IPHONE_17.width;
+    const h = frame === "device" ? IPHONE_DEVICE.height : IPHONE_17.height;
     const { ref, scale } = useFitScale(w, h);
     return (
         <main ref={ref} className="relative flex min-w-0 flex-1 items-center justify-center overflow-hidden">

@@ -8,13 +8,13 @@ import { cx } from "@/utils/cx";
  * Nav bar for every Profile sub-screen: glass "‹ Profile" capsule on the left,
  * title centred over the bar (Crane centres pushed-screen titles in this area).
  */
-export const ProfileNav = ({ title, trailing, backIconOnly, ...props }: Omit<NavigationBarProps, "onBack" | "backLabel">) => {
+export const ProfileNav = ({ title, trailing, backIconOnly, backLabel = "Profile", ...props }: Omit<NavigationBarProps, "onBack">) => {
     const stack = useStack();
     return (
         <NavigationBar
             {...props}
             title={title}
-            backLabel={backIconOnly ? undefined : "Profile"}
+            backLabel={backIconOnly ? undefined : backLabel}
             backIconOnly={backIconOnly}
             titleAlign="center"
             trailing={trailing}

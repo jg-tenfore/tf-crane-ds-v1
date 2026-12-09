@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ShoppingBag01 } from "@untitledui/icons";
 import { Screen, useNavChromeHeight } from "@/components/device/screen";
 import { CourseHeader } from "@/components/navigation/course-header";
@@ -26,6 +26,8 @@ export interface TeeSheetScreenProps {
     cartCount?: number;
     /** Start on a section tab: "tee" (default), "store", "activities"… */
     initialSection?: string;
+    /** A card above the tee times, e.g. Option A's "Check in at the kiosk" on a tee-time day (Dec 9 review). */
+    banner?: ReactNode;
 }
 
 /**
@@ -33,7 +35,7 @@ export interface TeeSheetScreenProps {
  * section tabs (Tee / Store / Activities / Clinics / Restaurant), a date strip,
  * then tee times. Tapping an open time opens Configure Booking.
  */
-export const TeeSheetScreen = ({ openTeeTimeIndex, bookingStep, cartCount, initialSection = "tee" }: TeeSheetScreenProps) => {
+export const TeeSheetScreen = ({ openTeeTimeIndex, bookingStep, cartCount, initialSection = "tee", banner }: TeeSheetScreenProps) => {
     const { course, setDrawerOpen, setInfoOpen } = useCourse();
     const days = useMemo(() => buildDays(TODAY), []);
     const [day, setDay] = useState(days[0].id);
@@ -70,6 +72,7 @@ export const TeeSheetScreen = ({ openTeeTimeIndex, bookingStep, cartCount, initi
             <Screen nav={chrome} topInset={navHeight + 45 + (section === "tee" ? 68 : 0)}>
                 {section === "tee" ? (
                     <div className="space-y-2.5 px-gutter pt-1">
+                        {banner && <div className="pb-1.5">{banner}</div>}
                         {sheet.map((t) => (
                             <TeeTimeCard key={t.id} teeTime={t} onPress={setSelected} />
                         ))}

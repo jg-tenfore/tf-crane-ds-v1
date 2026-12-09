@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
     Award03,
     Clock,
@@ -43,7 +43,7 @@ const AppleLogo = ({ className }: { className?: string }) => (
     </svg>
 );
 
-const WalletPassCard = ({ onAdd }: { onAdd?: () => void }) => (
+const WalletPassCard = ({ onAdd, note }: { onAdd?: () => void; note?: ReactNode }) => (
     <div className="px-gutter">
         <div className="relative overflow-hidden rounded-ios-card bg-brand-solid shadow-ios-card">
             {/* Darken toward the left so the pass reads like the native gradient card. */}
@@ -61,6 +61,7 @@ const WalletPassCard = ({ onAdd }: { onAdd?: () => void }) => (
                 </Button>
             </div>
         </div>
+        {note && <p className="mt-1.5 px-1 text-ios-footnote text-tertiary">{note}</p>}
     </div>
 );
 
@@ -71,6 +72,8 @@ export interface ProfileScreenProps {
     /** Called after the user confirms Delete in the alert. */
     onDeleteAccount?: () => void;
     onAddToWallet?: () => void;
+    /** A footnote under the Wallet Pass card (Dec 9 review, Option B: what the pass does once added). */
+    walletPassNote?: ReactNode;
     /** Open with the Delete Account alert showing (stories). */
     defaultDeleteOpen?: boolean;
 }
@@ -79,7 +82,7 @@ export interface ProfileScreenProps {
  * Profile — the root of the Profile tab (IMG_2170 / 2171). Wallet pass, Community,
  * kiosk sign-in, the account list, Appearance, Sign Out and Delete Account.
  */
-export const ProfileScreen = ({ communityBadge = 1, onSignOut, onDeleteAccount, onAddToWallet, defaultDeleteOpen = false }: ProfileScreenProps) => {
+export const ProfileScreen = ({ communityBadge = 1, onSignOut, onDeleteAccount, onAddToWallet, walletPassNote, defaultDeleteOpen = false }: ProfileScreenProps) => {
     const { push } = useStack();
     const giftCards = useGiftCards();
     const [deleteOpen, setDeleteOpen] = useState(defaultDeleteOpen);
@@ -92,7 +95,7 @@ export const ProfileScreen = ({ communityBadge = 1, onSignOut, onDeleteAccount, 
             </p>
 
             <div className="flex flex-col gap-4">
-                <WalletPassCard onAdd={onAddToWallet} />
+                <WalletPassCard onAdd={onAddToWallet} note={walletPassNote} />
 
                 <RowCard>
                     <ProfileRow

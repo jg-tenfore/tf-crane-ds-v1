@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { ClubTheme } from "@/components/club-theme/club-theme";
-import { IPhoneFrame, IPHONE_17 } from "@/components/device/iphone-frame";
+import { IPhoneFrame, IPHONE_17, IPHONE_DEVICE } from "@/components/device/iphone-frame";
 import type { ClubProfile } from "@/data/club-profiles";
 import { cx } from "@/utils/cx";
 import { ClubApp } from "./club-app";
 import { CLUB_ROUTES } from "./club-home-screen";
 import type { HeroFocus } from "./hero-guardrails";
 
-/** Unscaled size of the preview: the iPhone 17 screen, plus the 13 pt bezel for `device`. */
+/** Unscaled size of the preview: the iPhone 17 screen, inside the real iPhone 18 Pro for `device`. */
 export const CLUB_PREVIEW_SIZE = {
-    device: { width: IPHONE_17.width + 26, height: IPHONE_17.height + 26 },
+    device: { width: IPHONE_DEVICE.width, height: IPHONE_DEVICE.height },
     bare: { width: IPHONE_17.width, height: IPHONE_17.height },
 } as const;
 
@@ -23,9 +23,9 @@ export interface ClubHomePreviewProps {
     heroFocus?: HeroFocus;
     /** Warm Dark. */
     dark?: boolean;
-    /** 1 = actual size (428 × 900 with the bezel). The box takes the scaled size, so it lays out normally. */
+    /** 1 = actual size (443 × 905 in the device). The box takes the scaled size, so it lays out normally. */
     scale?: number;
-    /** `device` draws the bezel; `bare` is just the rounded 402 × 874 screen. */
+    /** `device` puts it in the real iPhone 18 Pro; `bare` is just the rounded 402 × 874 screen. */
     frame?: "device" | "bare";
     /** Open on the home or on News & updates. */
     screen?: "home" | "feed";
