@@ -79,7 +79,7 @@ const preview: Preview = {
                         ["Foundations", "Components"],
                     ],
                     "Reviews",
-                    ["Dec 2 – Redeem punch cards at checkout", ["Summary", "Crane Web", "iPhone app"], "Dec 1 – Punch cards on several items", ["Summary", "Crane Web", "iPhone app"], "Nov 30 – Checkout punch cards", ["Summary", "Crane Web", "iPhone app"], "Nov 25 – Gift cards", "Nov 17 – Clinics & lessons (MCG)", "Nov 12 – Shop & checkout", "Nov 11 – CraneWeb call", ["Summary", "Changes"]],
+                    ["Dec 9 – Faster kiosk check-in", ["Summary", "iPhone app"], "Dec 2 – Redeem punch cards at checkout", ["Summary", "Crane Web", "iPhone app"], "Dec 1 – Punch cards on several items", ["Summary", "Crane Web", "iPhone app"], "Nov 30 – Checkout punch cards", ["Summary", "Crane Web", "iPhone app"], "Nov 25 – Gift cards", "Nov 17 – Clinics & lessons (MCG)", "Nov 12 – Shop & checkout", "Nov 11 – CraneWeb call", ["Summary", "Changes"]],
                     "*",
                 ],
             },
