@@ -449,7 +449,9 @@
         "profile-∕-account-punch-cards--empty": "story/prototypes-iphone-app-profile-∕-account-punch-cards--empty",
         "profile-∕-account-rain-checks--default": "story/prototypes-iphone-app-profile-∕-account-rain-checks--default",
         "profile-∕-account-rain-checks--empty": "story/prototypes-iphone-app-profile-∕-account-rain-checks--empty",
-        "profile-∕-account-waitlist--default": "story/prototypes-iphone-app-profile-∕-account-waitlist--default",
+        "profile-∕-account-waitlist--default": "story/prototypes-iphone-app-profile-∕-account-waitlist--empty",
+        // Dec 10: Waitlist "Default" became "Empty".
+        "prototypes-iphone-app-profile-∕-account-waitlist--default": "story/prototypes-iphone-app-profile-∕-account-waitlist--empty",
         "sign-in-∕-sign-up-choose-home-course--default": "story/prototypes-iphone-app-sign-in-∕-sign-up-choose-home-course--default",
         "sign-in-∕-sign-up-choose-home-course--search": "story/prototypes-iphone-app-sign-in-∕-sign-up-choose-home-course--search",
         "sign-in-∕-sign-up-choose-home-course--selected": "story/prototypes-iphone-app-sign-in-∕-sign-up-choose-home-course--selected",

@@ -8,6 +8,9 @@ import { BookBayScreen } from "./book-bay-screen";
 import { CartScreen, type CartVariant, type OrderResult } from "./cart-screen";
 import { OrderCompleteScreen, SAMPLE_MIXED_ORDER } from "./order-complete-screen";
 import { TeeSheetScreen } from "./tee-sheet-screen";
+import { WaitlistBanner } from "./waitlist-banner";
+import { SAMPLE_WAITLIST } from "@/data/waitlist";
+import { WaitlistScreen } from "@/screens/profile/waitlist-screen";
 
 export { TeeSheetScreen } from "./tee-sheet-screen";
 export { ConfigureBookingSheet } from "./configure-booking-sheet";
@@ -16,9 +19,11 @@ export { BookBayScreen } from "./book-bay-screen";
 export { CartScreen } from "./cart-screen";
 export { OrderCompleteScreen, SAMPLE_MIXED_ORDER, SAMPLE_ZERO_ORDER } from "./order-complete-screen";
 export { ActivitiesSection, StoreSection } from "./course-sections";
+export { WaitlistBanner } from "./waitlist-banner";
 
-/** Root deep links: `#/home/home:store`, `home:activities`, `home:book` (Configure Booking), `home:book-summary`. */
+/** Root deep links: `#/home/home:store`, `home:activities`, `home:book` (Configure Booking), `home:book-summary`, `home:waitlist` (waitlist banner). */
 const homeRoot = (id?: string) => {
+    if (id === "waitlist") return createElement(TeeSheetScreen, { banner: createElement(WaitlistBanner) });
     if (id === "book") return createElement(TeeSheetScreen, { openTeeTimeIndex: 1 });
     if (id === "book-summary") return createElement(TeeSheetScreen, { openTeeTimeIndex: 1, bookingStep: "summary" });
     return createElement(TeeSheetScreen, { initialSection: id ?? "tee" });
@@ -50,4 +55,6 @@ export const homeScreens: ScreenRegistry = {
     "book-bay": (p) => bookBay(p.id as string | undefined),
     "bay-booked": (p) => createElement(BayBookedScreen, { id: p.id as string | undefined, booking: p.booking as Booking | undefined }),
     "bay-details": (p) => createElement(BayDetailsScreen, bayDetailsProps(p.id as string | undefined)),
+    /* From the Home waitlist banner: `waitlist:joined` is the golfer's place in line, back to Home. */
+    waitlist: (p) => createElement(WaitlistScreen, { backLabel: "Home", waitlist: p.id === "joined" ? SAMPLE_WAITLIST : undefined }),
 };

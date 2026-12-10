@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { UNSAFE_PortalProvider } from "react-aria";
 import { cx } from "@/utils/cx";
 import { StatusBar, type StatusBarProps } from "./status-bar";
@@ -46,6 +46,21 @@ const SafeAreaContext = createContext<SafeArea>({ top: IPHONE_17.safeTop, bottom
  * device's `env(safe-area-inset-*)` when the prototype runs full-screen on a phone.
  */
 export const useSafeArea = () => useContext(SafeAreaContext);
+
+/** Lets the screen on top ask for a status bar tone (e.g. light over a dark photo). */
+const StatusBarToneContext = createContext<(tone: StatusBarProps["tone"] | null) => void>(() => {});
+
+/**
+ * Call from a screen that needs a different status bar than the frame's (white icons over a hero photo).
+ * The frame's own tone comes back when the screen unmounts.
+ */
+export const useStatusBarTone = (tone: StatusBarProps["tone"]) => {
+    const set = useContext(StatusBarToneContext);
+    useEffect(() => {
+        set(tone);
+        return () => set(null);
+    }, [set, tone]);
+};
 
 /** Reads env(safe-area-inset-*) via a hidden probe element. */
 const useEnvSafeArea = (enabled: boolean): SafeArea | null => {
@@ -113,6 +128,7 @@ export const IPhoneFrame = ({
     const safeArea: SafeArea = fullscreen ? { top: Math.max(env?.top ?? 0, 14), bottom: Math.max(env?.bottom ?? 0, 12) } : { top: IPHONE_17.safeTop, bottom: IPHONE_17.safeBottom };
     // Re-render once mounted so the portal container exists before any overlay opens.
     const [, setMounted] = useState(false);
+    const [toneOverride, setToneOverride] = useState<StatusBarProps["tone"] | null>(null);
 
     const screen = (
         <div
@@ -138,10 +154,12 @@ export const IPhoneFrame = ({
             }}
         >
             <SafeAreaContext.Provider value={safeArea}>
-                <UNSAFE_PortalProvider getContainer={() => screenRef.current}>{children}</UNSAFE_PortalProvider>
+                <StatusBarToneContext.Provider value={setToneOverride}>
+                    <UNSAFE_PortalProvider getContainer={() => screenRef.current}>{children}</UNSAFE_PortalProvider>
+                </StatusBarToneContext.Provider>
             </SafeAreaContext.Provider>
 
-            {!fullscreen && statusBar !== "hidden" && <StatusBar tone={statusBar} time={statusBarTime} />}
+            {!fullscreen && statusBar !== "hidden" && <StatusBar tone={toneOverride ?? statusBar} time={statusBarTime} />}
 
             {/* Dynamic Island: the real device's frame draws its own. */}
             {variant === "bare" && <div

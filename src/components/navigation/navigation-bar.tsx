@@ -19,8 +19,8 @@ export interface NavigationBarProps {
      * `inline` — title sits right after the back capsule (Crane's pushed screens).
      */
     titleAlign?: "center" | "inline";
-    /** Brand-green title, used on detail screens ("Tee Time Details"). */
-    titleTone?: "default" | "brand";
+    /** Brand-green title, used on detail screens ("Tee Time Details"); `inverse` is white, over a hero photo. */
+    titleTone?: "default" | "brand" | "inverse";
     /** Hairline under the bar. On by default; turn off over hero images. */
     divider?: boolean;
     /** `glass` blurs content scrolling underneath; `transparent` for hero images. */
@@ -48,7 +48,7 @@ export const NavigationBar = ({
     const { top: safeTop } = useSafeArea();
     const lead = leading ?? (backLabel || backIconOnly ? <BackButton label={backIconOnly ? undefined : backLabel} onPress={onBack} /> : null);
     const titleEl = title ? (
-        <h1 className={cx("truncate text-ios-headline", titleTone === "brand" ? "text-brand-secondary" : "text-primary")}>{title}</h1>
+        <h1 className={cx("truncate text-ios-headline", titleTone === "brand" ? "text-brand-secondary" : titleTone === "inverse" ? "text-white" : "text-primary")}>{title}</h1>
     ) : null;
 
     return (

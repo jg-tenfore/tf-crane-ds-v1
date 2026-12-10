@@ -29,6 +29,7 @@ const SCREEN_GROUPS: { label: string; items: [string, string][] }[] = [
             ["Tee Sheet", "#/home"],
             ["Store", "#/home/home:store"],
             ["Activities", "#/home/home:activities"],
+            ["Tee Sheet · On a waitlist", "#/home/home:waitlist"],
         ],
     },
     {
@@ -88,6 +89,7 @@ const SCREEN_GROUPS: { label: string; items: [string, string][] }[] = [
             ["Golf Buddies", "#/profile/golf-buddies"],
             ["Memberships", "#/profile/memberships"],
             ["Waitlist", "#/profile/waitlist"],
+            ["Waitlist · On the waitlist", "#/profile/waitlist:joined"],
             ["Punch Cards", "#/profile/punch-cards"],
             ["Rain Checks", "#/profile/rain-checks"],
             ["Gift Cards", "#/profile/gift-cards"],
