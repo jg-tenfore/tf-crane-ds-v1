@@ -19,6 +19,7 @@ import { PunchCardsScreen } from "./punch-cards-screen";
 import { BayDetailsScreen } from "@/screens/bookings/bay-reservation-screens";
 import { bayDetailsProps } from "@/screens/bookings/bay-details-route";
 import { RainChecksScreen } from "./rain-checks-screen";
+import { SAMPLE_WAITLIST } from "@/data/waitlist";
 import { WaitlistScreen } from "./waitlist-screen";
 
 export * from "./account-balance-screen";
@@ -58,7 +59,8 @@ export const profileScreens: ScreenRegistry = {
     "add-payment-method": (p) => createElement(AddPaymentMethodScreen, p as AddPaymentMethodScreenProps),
     "golf-buddies": (p) => createElement(GolfBuddiesScreen, p as GolfBuddiesScreenProps),
     memberships: (p) => createElement(MembershipsScreen, p),
-    waitlist: () => createElement(WaitlistScreen),
+    /* `waitlist:joined` opens the golfer's place in line; plain `waitlist` is the empty state. */
+    waitlist: (p) => createElement(WaitlistScreen, p.id === "joined" ? { waitlist: SAMPLE_WAITLIST } : {}),
     "punch-cards": (p) => createElement(PunchCardsScreen, p),
     /* A card (`punch-card:pc-golf-range`, `punch-card:pc-sim`; add `-code` for Show code), and what its History opens. */
     "punch-card": (p) => createElement(PunchCardDetailScreen, { id: p.id as string | undefined }),

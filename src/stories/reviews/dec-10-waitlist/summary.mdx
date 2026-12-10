@@ -1,0 +1,88 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Banner, Callout, DocLink, DocPage, DocTable, Pill, Section } from "../../docs-kit/docs-kit";
+
+<Meta title="Reviews/Dec 10 – Waitlist/Summary" />
+
+export const ios = (id) => `reviews-dec-10-waitlist-iphone-app--${id}`;
+export const JACKRABBIT_SB = "https://jg-tenfore.github.io/tf-jackrabbit-ds-v1/";
+
+<DocPage>
+
+<Banner
+    eyebrow="Review · Dec 10, 2026"
+    title="Waitlist, on the iPhone app"
+    pills={<><Pill>iPhone app</Pill><Pill>Matches TF JackRabbit's waitlist board</Pill><Pill tone="mint">For review before Linear</Pill></>}
+    actions={<><DocLink to={ios("home-banner")}>Home banner</DocLink><DocLink to={ios("on-the-waitlist")}>On the waitlist</DocLink><DocLink to={ios("empty")}>Empty</DocLink></>}
+>
+    Until now Crane's Waitlist only had an empty state. This adds what a golfer sees once they've joined a tee-time waitlist: their place in line, and a banner on Home so they don't have to dig into Profile to check it. The line uses the same steps and names as the kiosk's waitlist board in TF JackRabbit, so the phone and the kiosk show the same line.
+</Banner>
+
+<Section title="The screens">
+<DocTable
+    columns={["Screen", "What it shows", "In Crane today?"]}
+    widths={["24%", "56%", "20%"]}
+    rows={[
+        [<DocLink to={ios("home-banner")}>Home banner</DocLink>, "Above the tee sheet: \"You're on the waitlist\", the course and how many groups are ahead (\"Sagamore Hampton · 3 groups ahead\"). One tap opens the golfer's place in line.", "New banner"],
+        [<DocLink to={ios("on-the-waitlist")}>On the waitlist</DocLink>, "A photo band (golfers waiting at the first tee, the same photo as the kiosk's waitlist board) with \"You're on the waitlist!\" and the course. A card with Joined at and Ahead of you, then the line in two folding sections, Up next and Waiting (group name and players), with the golfer's own row highlighted as \"You!\". A note on notifications and Leave waitlist, which asks first.", "New state"],
+        [<DocLink to={ios("from-profile")}>From Profile</DocLink>, "The same screen from Profile › Waitlist; back goes to Profile instead of Home.", "New state"],
+        [<DocLink to={ios("empty")}>Empty</DocLink>, "\"No Waitlists\" with Join in the nav bar.", "Unchanged (renamed Default → Empty)"],
+    ]}
+/>
+</Section>
+
+<Section title="Why it looks like this">
+<DocTable
+    columns={["Choice", "Why"]}
+    widths={["30%", "70%"]}
+    rows={[
+        [<strong>Band, card, then the line</strong>, "Justin liked a check-in screen that leads with a coloured band and a two-number card (check-in time, people ahead) over the list of who's ahead. Same layout here, with the kiosk waitlist board's first-tee photo behind the headline so the phone and the kiosk look related."],
+        [<strong>Up next and Waiting</strong>, "The kiosk board's steps. Ready (called to the first tee) is the notification, not a section: by then the golfer is walking to the tee."],
+        [<strong>First name and last initial</strong>, "What the kiosk board shows. The golfer's own row says \"You!\"."],
+        [<strong>Ahead of you counts groups</strong>, "Everyone up next plus everyone waiting in front of the golfer. Players per group are shown next to each name."],
+    ]}
+/>
+</Section>
+
+<Section title="New to Crane">
+<DocTable
+    columns={["What", "Where it lives"]}
+    widths={["40%", "60%"]}
+    rows={[
+        ["Sample waitlist", "src/data/waitlist.ts: Sagamore Hampton, joined 7:42 AM, two groups up next, then Noah T. and the golfer"],
+        ["Place in line", "src/screens/profile/waitlist-screen.tsx: WaitlistScreen takes an optional waitlist (none = empty) and backLabel"],
+        ["Home banner", "src/screens/home/waitlist-banner.tsx, shown through TeeSheetScreen's banner prop"],
+        ["Routes", <>Profile <code>waitlist:joined</code>; Home <code>home:waitlist</code> (banner) and <code>waitlist:joined</code>. Also listed in the prototype menu</>],
+        ["First-tee photo", "src/screens/profile/images/waitlist-hero.jpg, copied from TF JackRabbit (public/screen-assets/standby/hero-first-tee-tall.jpg)"],
+        ["Moved story", <>Profile ∕ Account › Waitlist › Default is now <DocLink to="prototypes-iphone-app-profile-∕-account-waitlist--empty">Empty</DocLink>. Old links forward to it</>],
+    ]}
+/>
+</Section>
+
+<Section title="Open questions">
+<DocTable
+    columns={["Question", "Suggested"]}
+    widths={["50%", "50%"]}
+    rows={[
+        ["Should Profile's Waitlist row say \"1 active waitlist\" while the golfer is on one?", "Yes; it says \"0 active waitlists\" today"],
+        ["Should the banner show the place number (#4) instead of groups ahead?", "Groups ahead, to match the screen"],
+        ["What does the banner say once they're called?", "\"You're up. Head to the first tee\", then it goes away when they check in"],
+    ]}
+/>
+</Section>
+
+<Section title="References">
+<DocTable
+    columns={["Where", "What"]}
+    widths={["40%", "60%"]}
+    rows={[
+        [<DocLink to="prototypes-iphone-app-profile-∕-account-waitlist--on-the-waitlist">Profile ∕ Account › Waitlist</DocLink>, "The screens in the prototype stories, with Empty and On the waitlist"],
+        [<DocLink to="prototypes-iphone-app-app-chrome-home--on-a-waitlist">App Chrome › Home › On a waitlist</DocLink>, "The banner on Home"],
+        [<DocLink href={JACKRABBIT_SB}>TF JackRabbit Storybook</DocLink>, "The kiosk's waitlist board: Received, Up Next and Ready, first name and last initial"],
+    ]}
+/>
+<Callout title="Nothing has gone to Linear">
+    For review in Storybook first. No tickets or comments until Justin says so.
+</Callout>
+</Section>
+
+</DocPage>

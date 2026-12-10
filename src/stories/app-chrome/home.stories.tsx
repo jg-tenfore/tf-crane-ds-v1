@@ -3,7 +3,8 @@ import { ScreenChromeContext } from "@/components/device/screen";
 import { TabBar } from "@/components/navigation/tab-bar";
 import { CRANE_TABS } from "@/components/prototype/app-shell";
 import { CourseInfoSheet, CourseProvider, LocationsDrawer } from "@/screens/chrome";
-import { TeeSheetScreen } from "@/screens/home";
+import { StackNavigator } from "@/components/prototype/stack-navigator";
+import { homeScreens, TeeSheetScreen } from "@/screens/home";
 
 /** Home tab: course header, section tabs, date strip and tee sheet (refs IMG_2163, IMG_2195–2199). */
 const meta: Meta = {
@@ -31,6 +32,16 @@ export const BookingSummary: StoryObj = {
     render: () => (
         <WithChrome>
             <TeeSheetScreen openTeeTimeIndex={1} bookingStep="summary" />
+        </WithChrome>
+    ),
+};
+
+/** On a tee-time waitlist: a banner at the top of Home. Tap it for your place in line. */
+export const OnAWaitlist: StoryObj = {
+    name: "On a waitlist",
+    render: () => (
+        <WithChrome>
+            <StackNavigator screens={homeScreens} initialRoute="home" initialStack={[{ name: "home", params: { id: "waitlist" } }]} />
         </WithChrome>
     ),
 };

@@ -161,7 +161,7 @@ const DESCRIPTIONS = {
     "prototypes-iphone-app-profile-account-punch-cards--empty": "No punch cards yet.",
     "prototypes-iphone-app-profile-account-rain-checks--default": "Remaining balance per check, Active or Used Up.",
     "prototypes-iphone-app-profile-account-rain-checks--empty": "No rain checks yet.",
-    "prototypes-iphone-app-profile-account-waitlist--default": "Empty waitlist with a Join pill in the nav bar.",
+    "prototypes-iphone-app-profile-account-waitlist--empty": "Empty waitlist with a Join pill in the nav bar.",
     // ---- iPhone · App Chrome
     "prototypes-iphone-app-app-chrome-bookings--reservations": "Upcoming and past tee-time reservations.",
     "prototypes-iphone-app-app-chrome-bookings--purchases": "Purchases segment: past orders and receipts.",
@@ -411,6 +411,8 @@ const IPHONE_STORY_ROUTES = { // keyed like DESCRIPTIONS
     "prototypes-iphone-app-app-chrome-bookings--tee-time-details-past": "/bookings/tee-time-details:b-2",
     "prototypes-iphone-app-app-chrome-bookings--tee-time-details-upcoming": "/bookings/tee-time-details:b-1",
     "prototypes-iphone-app-app-chrome-bookings--purchase-details": "/bookings/purchase-details:p-1",
+    "prototypes-iphone-app-profile-account-waitlist--on-the-waitlist": "/profile/waitlist:joined",
+    "prototypes-iphone-app-app-chrome-home--on-a-waitlist": "/home/home:waitlist",
 };
 
 /* -------------------------------------------------------------------- helpers */
