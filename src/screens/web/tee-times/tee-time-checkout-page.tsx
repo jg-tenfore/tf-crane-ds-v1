@@ -83,7 +83,7 @@ export const TeeTimeCheckoutPage = ({ date: dateProp, teeTimeId, players: player
     const [reserving, setReserving] = useState(false);
     const hold = useHoldTimer(holdSeconds);
 
-    const price = priceRound(teeTime, date, players, holes, transport);
+    const price = priceRound(teeTime, date, players, holes, transport, course);
     const late = insideCancelWindow(date, teeTime.minutes);
     const nameOf = (i: number) => seats[i]?.name ?? `Guest ${i}`;
     const go = (p: string) => {
@@ -210,7 +210,7 @@ export const TeeTimeCheckoutPage = ({ date: dateProp, teeTimeId, players: player
                                 isDisabled={(nineOnly && h === 18) || (mustPlay18 && h === 9)}
                                 selected={holes === h}
                                 label={`${h} Holes`}
-                                detail={currency(priceRound(teeTime, date, 1, h, "walking").fee) + " per player"}
+                                detail={currency(priceRound(teeTime, date, 1, h, "walking", course).fee) + " per player"}
                                 onPress={() => {
                                     setHoles(h);
                                     close();

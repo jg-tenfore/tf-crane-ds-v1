@@ -40,11 +40,16 @@ export interface ClubLayout {
     courses?: string[];
     /** Label for a single-18 club's standalone nine ("Back 9"). */
     nine: string;
+    /** A nine-hole course: every tee time is 9 holes. */
+    nineOnly?: boolean;
 }
 
 /** Grand View Lodge's Pines plays three nines; everyone else is a single 18 bookable as the back nine. */
 const LAYOUTS: Record<string, ClubLayout> = {
     "grand-view": { nine: "9 Holes", courses: ["Lakes", "Woods", "Marsh"] },
+    // Square205 (City of Memphis) nines.
+    "memphis-overton-park": { nine: "9 Holes", nineOnly: true },
+    "memphis-whitehaven": { nine: "9 Holes", nineOnly: true },
 };
 export const clubLayout = (course: Course): ClubLayout => LAYOUTS[course.id] ?? { nine: "Back 9" };
 
@@ -102,8 +107,29 @@ const periodOf = (m: number): Period => (m < 12 * 60 ? "morning" : m < 15 * 60 ?
 export const CART_CUTOFF = 16 * 60 + 15;
 export const CART_FEE = 26;
 
-/** Per-player green fee. Twilight is discounted; weekends cost more. */
-export const greenFee = (holes: 9 | 18, minutes: number, dateId: string) => {
+/**
+ * Published green fees for clubs that have them (Square205 club sites): [9 weekday, 18 weekday, 9 weekend,
+ * 18 weekend, 18 twilight]. Everyone else uses the sample fee below.
+ */
+const CLUB_FEES: Record<string, [number, number, number, number, number]> = {
+    "ridges-sand-creek": [28, 48, 28, 53, 40],
+    "memphis-audubon": [18, 35, 23, 45, 35],
+    "memphis-pine-hill": [10, 18, 14, 27, 18],
+    "memphis-fox-meadows": [10, 18, 14, 27, 18],
+    "memphis-galloway": [14, 27, 18, 35, 27],
+    "memphis-overton-park": [14, 28, 18, 36, 28],
+    "memphis-whitehaven": [10, 20, 10, 20, 20],
+    "memphis-riverside": [10, 20, 10, 20, 20],
+};
+
+/** Per-player green fee. Twilight is discounted; weekends cost more. Pass `course` for clubs with published fees. */
+export const greenFee = (holes: 9 | 18, minutes: number, dateId: string, course?: Course) => {
+    const club = course && CLUB_FEES[course.id];
+    if (club) {
+        const [n9, n18, w9, w18, tw18] = club;
+        if (holes === 9) return isWeekend(dateId) ? w9 : n9;
+        return periodOf(minutes) === "twilight" && minutes >= 16 * 60 ? tw18 : isWeekend(dateId) ? w18 : n18;
+    }
     const twilight = periodOf(minutes) === "twilight";
     const base = holes === 18 ? (twilight ? 38 : 53) : twilight ? 24 : 30;
     return isWeekend(dateId) ? base + (holes === 18 ? 12 : 6) : base;
@@ -136,20 +162,20 @@ export const teeTimesFor = (course: Course, dateId: string): WebTeeTime[] => {
             if (period === "twilight" && m >= 16 * 60) {
                 cs.forEach((c, k) => {
                     const s = SPOT_PATTERN[(i + offset + k * 5) % SPOT_PATTERN.length];
-                    out.push({ id: `${id}-${c.toLowerCase()}`, minutes: m, time, period, holes: 9, course: c, startCourse: c, price: greenFee(9, m, dateId), spots: s, reserved: s && s < 4 ? 4 - s : undefined });
+                    out.push({ id: `${id}-${c.toLowerCase()}`, minutes: m, time, period, holes: 9, course: c, startCourse: c, price: greenFee(9, m, dateId, course), spots: s, reserved: s && s < 4 ? 4 - s : undefined });
                 });
                 continue;
             }
             const nine = !weekendMorning && i % 3 === 1;
             const next = cs[(cs.indexOf(start) + 1) % cs.length];
-            out.push({ id, minutes: m, time, period, holes: nine ? 9 : 18, course: nine ? start : `${start} → ${next}`, startCourse: start, price: greenFee(nine ? 9 : 18, m, dateId), spots, reserved });
+            out.push({ id, minutes: m, time, period, holes: nine ? 9 : 18, course: nine ? start : `${start} → ${next}`, startCourse: start, price: greenFee(nine ? 9 : 18, m, dateId, course), spots, reserved });
             continue;
         }
 
         // Single 18: some rounds are back-nine only (never on weekend mornings), more of them at twilight.
-        const nine = !app && !weekendMorning && (period === "twilight" ? i % 2 === 0 : i % 5 === 2);
-        const holes = app ? app.holes : nine ? 9 : 18;
-        out.push({ id, minutes: m, time, period, holes, course: holes === 9 ? layout.nine : undefined, price: greenFee(holes, m, dateId), spots, reserved });
+        const nine = layout.nineOnly || (!app && !weekendMorning && (period === "twilight" ? i % 2 === 0 : i % 5 === 2));
+        const holes = layout.nineOnly ? 9 : app ? app.holes : nine ? 9 : 18;
+        out.push({ id, minutes: m, time, period, holes, course: holes === 9 ? layout.nine : undefined, price: greenFee(holes, m, dateId, course), spots, reserved });
     }
     return out;
 };
@@ -253,8 +279,8 @@ export const parseConfirmation = (id: string, path: string, course: Course): Con
 
 /* ---------- Pricing ---------- */
 
-export const priceRound = (t: WebTeeTime, dateId: string, players: number, holes: 9 | 18, transport: Transport) => {
-    const fee = holes === t.holes ? t.price : greenFee(holes, t.minutes, dateId);
+export const priceRound = (t: WebTeeTime, dateId: string, players: number, holes: 9 | 18, transport: Transport, course?: Course) => {
+    const fee = holes === t.holes ? t.price : greenFee(holes, t.minutes, dateId, course);
     const cart = transport === "cart" ? CART_FEE : 0;
     return { fee, cart, total: (fee + cart) * players };
 };

@@ -34,6 +34,8 @@ const preview: Preview = {
                 order: [
                     "Start Here",
                     ["Overview", "Style guide", "Process & roadmap", "How to review"],
+                    "Square205",
+                    ["Summary", "Coral Canyon", "The Ridges at Sand Creek", "Memphis Public Links", "Booking widget", "Listing page", "*"],
                     "Prototypes",
                     [
                         "iPhone app",

@@ -109,6 +109,23 @@ export const useWebSession = (): WebSessionApi =>
 /** The active organization (e.g. MCG), or null for single-course Crane Web. */
 export const useWebOrg = (): WebOrg | null => useWebSession().org;
 
+/**
+ * Site chrome that replaces Crane Web's own header and footer — for booking pages embedded in a
+ * club's website (Square205 exploration). Pages, cart, course picker and routes stay Crane Web's;
+ * only the frame around them becomes the club's. Without a provider, WebShell renders as before.
+ */
+export interface WebChrome {
+    header: ReactNode;
+    footer?: ReactNode;
+}
+
+const WebChromeContext = createContext<WebChrome | null>(null);
+
+export const WebChromeProvider = ({ chrome, children }: { chrome: WebChrome; children: ReactNode }) => <WebChromeContext.Provider value={chrome}>{children}</WebChromeContext.Provider>;
+
+/** The club chrome Crane Web pages are wrapped in, or null for Crane Web's own. */
+export const useWebChrome = () => useContext(WebChromeContext);
+
 export interface WebShellProps {
     active?: WebSection;
     children: ReactNode;
@@ -125,24 +142,29 @@ export const WebShell = ({ active, children, footer = true }: WebShellProps) => 
     const { course, setCourse, org, courses, anyCourse, selectCourse, userName, coursePickerOpen, setCoursePickerOpen } = useWebSession();
     const cart = useCart();
     const { navigate } = useWebRouter();
+    const chrome = useWebChrome();
 
     return (
         <div className="flex min-h-full flex-col">
-            <WebHeader
-                course={course}
-                active={active}
-                cartCount={cart.count}
-                cartTotal={cart.subtotal}
-                userName={userName ?? undefined}
-                onCourse={() => setCoursePickerOpen(true)}
-                onSignIn={() => navigate("/sign-in")}
-                onAccount={() => navigate("/account")}
-                org={org}
-                sections={org?.sections}
-                anyCourse={anyCourse}
-            />
+            {chrome ? (
+                chrome.header
+            ) : (
+                <WebHeader
+                    course={course}
+                    active={active}
+                    cartCount={cart.count}
+                    cartTotal={cart.subtotal}
+                    userName={userName ?? undefined}
+                    onCourse={() => setCoursePickerOpen(true)}
+                    onSignIn={() => navigate("/sign-in")}
+                    onAccount={() => navigate("/account")}
+                    org={org}
+                    sections={org?.sections}
+                    anyCourse={anyCourse}
+                />
+            )}
             <div className="flex-1">{children}</div>
-            {footer && <WebFooter course={course} org={org} />}
+            {footer && (chrome ? chrome.footer : <WebFooter course={course} org={org} />)}
             <WebCoursePicker
                 isOpen={coursePickerOpen}
                 onOpenChange={setCoursePickerOpen}

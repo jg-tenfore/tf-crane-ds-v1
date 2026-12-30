@@ -4,6 +4,18 @@
  */
 import type { TeeTime } from "@/components/lists/tee-time-card";
 import { coursePhotos } from "@/screens/chrome/course-photos";
+import coralIcon from "@/screens/square205/images/coral/icon.png";
+import coralPhoto from "@/screens/square205/images/coral/canyon-1s.webp";
+import memphisIcon from "@/screens/square205/images/memphis/icon.png";
+import audubonPhoto from "@/screens/square205/images/memphis/audubon.jpg";
+import foxMeadowsPhoto from "@/screens/square205/images/memphis/fox-meadows.jpg";
+import gallowayPhoto from "@/screens/square205/images/memphis/galloway.jpg";
+import overtonPhoto from "@/screens/square205/images/memphis/overton.jpg";
+import pineHillPhoto from "@/screens/square205/images/memphis/pine-hill.jpg";
+import riversidePhoto from "@/screens/square205/images/memphis/riverside.jpg";
+import whitehavenPhoto from "@/screens/square205/images/memphis/whitehaven.jpg";
+import ridgesIcon from "@/screens/square205/images/ridges/icon.png";
+import ridgesPhoto from "@/screens/square205/images/ridges/course-1.webp";
 
 export const APP_VERSION = "v7.1.48 (1)";
 
@@ -181,8 +193,25 @@ export const ORG_ONLY_COURSES: Course[] = [
     { id: "sligo-creek", name: "Sligo Creek Golf Course", shortName: "Sligo Creek", city: "Silver Spring", state: "MD", distanceMi: 401, phone: "(301) 555-0194", holes: 9, par: 34 },
 ];
 
+/**
+ * Square205 club sites (Dec 30 exploration, src/screens/square205): Coral Canyon, The Ridges at Sand Creek and
+ * the seven City of Memphis courses. Real towns and addresses from the clubs' public sites; 555 phone numbers.
+ * Lookup-only like the MCG courses, so they never show up in Crane's own pickers.
+ */
+export const SQUARE205_COURSES: Course[] = [
+    { id: "coral-canyon", name: "Coral Canyon Golf Course", shortName: "Coral Canyon", city: "Washington", state: "UT", phone: "(435) 555-0170", address: "1925 Canyon Greens Dr, Washington, UT 84780", holes: 18, par: 72, logo: coralIcon, photo: coralPhoto, cancelWindowHours: 24 },
+    { id: "ridges-sand-creek", name: "The Ridges at Sand Creek", shortName: "The Ridges", city: "Jordan", state: "MN", phone: "(952) 555-0144", address: "21775 Ridges Dr, Jordan, MN 55352", holes: 18, par: 72, logo: ridgesIcon, photo: ridgesPhoto, cancelWindowHours: 24 },
+    { id: "memphis-audubon", name: "Audubon Park Golf Course", shortName: "Audubon", city: "Memphis", state: "TN", phone: "(901) 555-0117", address: "663 Cherry Rd, Memphis, TN 38117", holes: 18, par: 70, logo: memphisIcon, photo: audubonPhoto },
+    { id: "memphis-pine-hill", name: "Pine Hill Golf Course", shortName: "Pine Hill", city: "Memphis", state: "TN", phone: "(901) 555-0107", address: "930 E Mallory Ave, Memphis, TN 38106", holes: 18, par: 70, logo: memphisIcon, photo: pineHillPhoto },
+    { id: "memphis-fox-meadows", name: "Fox Meadows Golf Course", shortName: "Fox Meadows", city: "Memphis", state: "TN", phone: "(901) 555-0132", address: "3064 Clarke Rd, Memphis, TN 38115", holes: 18, par: 71, logo: memphisIcon, photo: foxMeadowsPhoto },
+    { id: "memphis-galloway", name: "Galloway Golf Course", shortName: "Galloway", city: "Memphis", state: "TN", phone: "(901) 555-0105", address: "3815 Walnut Grove Rd, Memphis, TN 38111", holes: 18, par: 71, logo: memphisIcon, photo: gallowayPhoto },
+    { id: "memphis-overton-park", name: "Overton Park 9", shortName: "Overton Park", city: "Memphis", state: "TN", phone: "(901) 555-0104", address: "2080 Poplar Ave, Memphis, TN 38104", holes: 9, par: 34, logo: memphisIcon, photo: overtonPhoto },
+    { id: "memphis-whitehaven", name: "Whitehaven Golf Course", shortName: "Whitehaven", city: "Memphis", state: "TN", phone: "(901) 555-0108", address: "750 E Holmes Rd, Memphis, TN 38109", holes: 9, par: 36, logo: memphisIcon, photo: whitehavenPhoto },
+    { id: "memphis-riverside", name: "Riverside Golf Course", shortName: "Riverside", city: "Memphis", state: "TN", phone: "(901) 555-0196", address: "465 South Parkway W, Memphis, TN 38109", holes: 9, par: 36, logo: memphisIcon, photo: riversidePhoto },
+];
+
 /** Every course, including organization-only ones — for lookups, never for pickers. */
-export const ALL_COURSES: Course[] = [...COURSES, ...ORG_ONLY_COURSES];
+export const ALL_COURSES: Course[] = [...COURSES, ...ORG_ONLY_COURSES, ...SQUARE205_COURSES];
 
 export const courseById = (id: string) => ALL_COURSES.find((c) => c.id === id) ?? COURSES[0];
 
