@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Calendar, CalendarCheck01, Flag01, Monitor01, SearchMd, Users01 } from "@untitledui/icons";
 import { SIM_BAYS } from "@/screens/web/events/events-data";
 import { cx } from "@/utils/cx";
@@ -56,6 +56,44 @@ type PeriodFilter = "all" | Period;
  * Morning / Afternoon / Twilight grouping, and the multi-course split label from
  * "3 Courses (Kettle Hills)" for clubs with several nines.
  */
+/**
+ * The search bar's band. On desktop it sticks right under the site header (Crane Web's is 118px tall;
+ * a club site sets `--web-sticky-top` to its own header height), and once it's stuck the sheet fades
+ * out beneath it instead of being cut off.
+ */
+const StickyBand = ({ children }: { children: ReactNode }) => {
+    const ref = useRef<HTMLDivElement>(null);
+    const [stuck, setStuck] = useState(false);
+    useEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        const scroller = el.closest<HTMLElement>(".\\@container");
+        const target: HTMLElement | Window = scroller ?? window;
+        const check = () => {
+            const style = getComputedStyle(el);
+            const scrolled = scroller ? scroller.scrollTop : window.scrollY;
+            if (style.position !== "sticky" || scrolled <= 0) return setStuck(false);
+            const rect = el.getBoundingClientRect();
+            /* The frame can be scaled to fit, so compare in the frame's own pixels. */
+            const scale = el.offsetWidth ? rect.width / el.offsetWidth : 1;
+            const top = (rect.top - (scroller?.getBoundingClientRect().top ?? 0)) / scale;
+            setStuck(top <= parseFloat(style.top) + 1);
+        };
+        check();
+        target.addEventListener("scroll", check, { passive: true });
+        return () => target.removeEventListener("scroll", check);
+    }, []);
+    return (
+        <div ref={ref} className="relative z-20 -mx-4 mt-4 bg-secondary px-4 py-2 @tablet:mx-0 @tablet:mt-6 @tablet:px-0 @desktop:sticky @desktop:top-[var(--web-sticky-top,118px)]">
+            {children}
+            <div
+                aria-hidden="true"
+                className={cx("pointer-events-none absolute inset-x-0 top-full h-10 bg-secondary [mask-image:linear-gradient(to_bottom,black,transparent)] transition duration-100 ease-linear", stuck ? "opacity-100" : "opacity-0")}
+            />
+        </div>
+    );
+};
+
 export const TeeTimesPage = ({ date: dateProp, players: playersProp, banner, membershipAd, noCourse: noCourseProp }: TeeTimesPageProps) => {
     const { course, setCourse } = useWebSession();
     const { path, navigate } = useWebRouter();
@@ -336,7 +374,7 @@ export const TeeTimesPage = ({ date: dateProp, players: playersProp, banner, mem
                     </div>
                 )}
                 {/* Sticks under the header on desktop while the sheet scrolls (Fox behaviour). */}
-                <div className="relative z-20 -mx-4 mt-4 bg-secondary px-4 py-2 @tablet:mx-0 @tablet:mt-6 @tablet:px-0 @desktop:sticky @desktop:top-[118px]">{bar}</div>
+                <StickyBand>{bar}</StickyBand>
                 <div className="mt-2">
                     <WebDateStrip value={date} onChange={setDate} priceFor={priceFor} moreUntil={advance ? lastBookableDay(course) : undefined} onMore={() => setOpen("date")} />
                 </div>

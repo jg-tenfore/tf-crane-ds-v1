@@ -47,7 +47,7 @@ export const TeeTimeConfirmationPage = ({ id = "421292164" }: TeeTimeConfirmatio
     const course = r.courseId ? courseById(r.courseId) : session.course;
     const t = findTeeTime(course, r.date, r.teeTimeId) ?? defaultTeeTime(course, r.date, r.players.length);
     const n = r.players.length;
-    const price = priceRound(t, r.date, n, r.holes, r.transport);
+    const price = priceRound(t, r.date, n, r.holes, r.transport, course);
     const late = insideCancelWindow(r.date, t.minutes);
     const [calendar, setCalendar] = useState(false);
     const [cancelOpen, setCancelOpen] = useState(false);

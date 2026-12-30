@@ -1,0 +1,127 @@
+/**
+ * Square205 club sites — one golf-site template, three looks.
+ *
+ * Every club site sits inside `.s205` (set by ClubSite). The club's brand ramp comes from
+ * `.club-theme` (src/styles/club-theme.css) via the club's anchor colour, so buttons, links,
+ * focus rings and Crane Web booking pages all wear the club's colour. The few things a
+ * template look changes live here as variables:
+ *
+ *   --s205-surface   page background (sand, white or mist)
+ *   --s205-raised    cards on that background
+ *   --s205-ink       headline colour on the page background
+ *   --s205-line      hairlines on the page background
+ *   --s205-accent    the club's second colour (eyebrows, numbers, small marks)
+ *   --s205-radius    0 for sharp looks, 999px for pill buttons
+ *   --s205-box-radius  multi-line fields and tiles: never a pill, so tall boxes don't turn into capsules
+ *   --s205-display   headline face: Fraunces (serif looks) or Outfit (sans looks)
+ */
+.s205 {
+    --s205-display: "Outfit Variable", "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+    --s205-surface: #ffffff;
+    --s205-raised: #ffffff;
+    --s205-ink: #14161a;
+    --s205-line: rgb(20 22 26 / 0.12);
+    --s205-accent: var(--color-brand-500);
+    --s205-radius: 0px;
+    --s205-box-radius: 0px;
+    --s205-card-radius: 0px;
+}
+
+.s205[data-display="serif"] {
+    --s205-display: "Fraunces Variable", "Fraunces", Georgia, "Times New Roman", serif;
+}
+
+.s205[data-radius="pill"] {
+    --s205-radius: 999px;
+    --s205-box-radius: 16px;
+    --s205-card-radius: 20px;
+}
+
+.s205[data-radius="soft"] {
+    --s205-radius: 10px;
+    --s205-box-radius: 10px;
+    --s205-card-radius: 14px;
+}
+
+.s205[data-surface="sand"] {
+    --s205-surface: #f6f0e7;
+    --s205-raised: #fbf8f3;
+    --s205-ink: #2a1d12;
+    --s205-line: rgb(42 29 18 / 0.14);
+}
+
+.s205[data-surface="mist"] {
+    --s205-surface: #f3f5f2;
+    --s205-raised: #ffffff;
+    --s205-ink: #0c1a12;
+    --s205-line: rgb(12 26 18 / 0.12);
+}
+
+/* Headlines in the template's display face. Serif looks set big, light and tight; sans looks set uppercase. */
+@utility s205-display {
+    font-family: var(--s205-display);
+    letter-spacing: -0.02em;
+    font-weight: 600;
+}
+
+.s205[data-display="serif"] .s205-display {
+    font-weight: 380;
+    letter-spacing: -0.025em;
+    font-variation-settings: "SOFT" 50, "WONK" 0;
+}
+
+.s205[data-display="sans"] .s205-display {
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    font-weight: 700;
+}
+
+/* Italic accent word inside a serif headline ("Golf in *red rock* country"). */
+.s205 .s205-display em {
+    font-style: italic;
+    font-weight: inherit;
+}
+
+.s205[data-display="sans"] .s205-display em {
+    font-style: normal;
+    color: var(--s205-accent);
+}
+
+/* Small uppercase, letter-spaced label (eyebrows, nav). */
+@utility s205-eyebrow {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+/* Buttons and fields follow the look's corner style. */
+@utility s205-round {
+    border-radius: var(--s205-radius);
+}
+
+/* Text areas, tiles and other tall boxes: soft corners even on pill looks. */
+@utility s205-box {
+    border-radius: var(--s205-box-radius);
+}
+
+@utility s205-card {
+    border-radius: var(--s205-card-radius);
+}
+
+/* Crane Web booking pages inside a sand or mist club site sit on the club's page colour, not Crane gray.
+   bg-secondary is Crane Web's page colour (the theme inlines it to neutral-50, so the token can't be
+   re-pointed). Sticky bands like the tee-times search bar use it to cover the list while scrolling,
+   so those surfaces are painted the club's page colour too — otherwise they show as a gray strip. */
+.s205[data-surface="sand"] .crane-web > .\@container,
+.s205[data-surface="mist"] .crane-web > .\@container,
+.s205[data-surface="sand"] .crane-web .bg-secondary,
+.s205[data-surface="mist"] .crane-web .bg-secondary {
+    background-color: var(--s205-surface);
+}
+
+/* On photos and dark bands, the accent word is lifted toward white so it keeps contrast. */
+.s205[data-display="sans"] .s205-on-dark .s205-display em {
+    color: color-mix(in oklab, var(--s205-accent), white 45%);
+}
